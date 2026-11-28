@@ -135,9 +135,9 @@ export function TaskDetailScreen({
     if (!requestTaskDelete(task.id)) void writes.remove(task).catch(failed);
   };
   /** "This occurrence": skip it, with undo; the next one comes up (FR3-TASK-8). */
-  const skip = () => {
+  const skip = (viaDelete = false) => {
     if (!open) return;
-    void writes.skipOccurrence(open).catch(failed);
+    void writes.skipOccurrence(open, viaDelete).catch(failed);
     undoable.hold({
       message: t('tasks.skipped'),
       hidden: [],
@@ -288,7 +288,7 @@ export function TaskDetailScreen({
             <Button
               variant="secondary"
               label={t('tasks.actions.skip')}
-              onPress={skip}
+              onPress={() => skip()}
               fullWidth
               testID="task-detail-skip"
             />
@@ -324,7 +324,7 @@ export function TaskDetailScreen({
         action={deleting ? 'delete' : null}
         onPick={(scope) => {
           setDeleting(false);
-          if (scope === 'one') skip();
+          if (scope === 'one') skip(true);
           else remove();
         }}
         onClose={() => setDeleting(false)}

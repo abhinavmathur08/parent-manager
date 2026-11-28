@@ -1999,7 +1999,22 @@
       "notes": "Notes",
       "shared": "Share with helpers",
       "sharedHint": "Family members and caregivers see it and can help.",
-      "sharedAlways": "Your tasks are shared with the household."
+      "sharedAlways": "Your tasks are shared with the household.",
+      "repeat": "Repeat",
+      "repeatModes": {
+        "none": "Doesn't repeat",
+        "schedule": "On a schedule",
+        "after_done": "After it's done"
+      },
+      "afterDoneDays": "Days after it's done",
+      "choreCap_one": "Free households can have {{formatted}} repeating chore. This task won't repeat.",
+      "choreCap_other": "Free households can have {{formatted}} repeating chores. This task won't repeat.",
+      "seePremium": "See Premium",
+      "turns": "Take turns",
+      "turnsHint": "Tap members in the order they take turns. Each time it's done, the next one is up.",
+      "turn": "{{position}}. {{name}}",
+      "turnsMore": "Choose at least one more member to take turns.",
+      "turnsPremium": "Take turns with Premium"
     },
     "completed": "Task done",
     "deleted": "Task deleted",
