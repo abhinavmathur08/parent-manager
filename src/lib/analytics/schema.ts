@@ -168,10 +168,16 @@ export const ANALYTICS_EVENTS = {
     via: oneOf('chip', 'detail', 'take'),
   },
   task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
+  // Spec-phase3 section 3.2.
+  chore_created: { mode: oneOf('schedule', 'after_done'), rotation_count: count(12) },
+  chore_occurrence_skipped: {},
+  chore_occurrence_reassigned: {},
   // Counts only: never a template ID or the household's stage (spec 3.3, AS3-3).
   checklist_started: { items_count: count(100), items_removed_count: count(100) },
   checklist_suggested: {},
   checklist_completed: { items_count: count(100) },
+  // Spec-phase3 section 3.6.
+  load_view_viewed: { range: oneOf('week', 'trends') },
   event_created: {
     kind: code,
     all_day: bool,

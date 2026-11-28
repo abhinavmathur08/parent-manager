@@ -18,7 +18,6 @@ import {
   addDays,
   daysBetween,
   isPlanDate,
-  isoWeekday,
   startOfWeek,
   type WeekStart,
 } from '@/features/planner/week';
@@ -220,7 +219,7 @@ export function expandOccurrences(event: SeriesEvent, options: ExpandOptions): O
     const base = { eventId: event.id, originalDate: date, allDay, takingUserId: taking, moved };
     if (allDay) {
       const startDate = moved ? exception.start_date : date;
-      const endDate = moved ? exception.end_date : addDays(date, spanDays);
+      const endDate = moved ? exception.end_date : spanDays ? addDays(date, spanDays) : date;
       if (!startDate || !endDate || startDate > toDate || endDate < fromDate) return;
       occurrences.push({ ...base, startsAt: null, endsAt: null, startDate, endDate });
       return;
@@ -275,28 +274,38 @@ export function expandOccurrences(event: SeriesEvent, options: ExpandOptions): O
   );
 }
 
-/** The dates a rule produces, in order, from the series' first date or later from `skipTo`. */
+const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
+const fromDayNumber = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * The dates a rule produces, in order, from the series' first date or later from `skipTo`.
+ * Worked out on day numbers and turned into dates only when produced, since chores expand
+ * every series on the Tasks tab (NFR3-PERF-2).
+ */
 function* candidates(
   rule: RepeatRule,
   first: string,
   weekStart: WeekStart,
   skipTo: string,
 ): Generator<string> {
-  const skipDays = daysBetween(first, skipTo);
+  const firstDay = dayNumber(first);
+  const skipDays = dayNumber(skipTo) - firstDay;
   if (rule.freq === 'daily') {
-    for (let i = skipDays; i < skipDays + MAX_STEPS; i++) yield addDays(first, i);
+    for (let i = skipDays; i < skipDays + MAX_STEPS; i++) yield fromDayNumber(firstDay + i);
     return;
   }
   if (rule.freq === 'weekly') {
     const days = new Set(rule.weekdays);
     const interval = rule.interval ?? 1;
-    const firstWeek = startOfWeek(first, weekStart);
+    const firstWeek = dayNumber(startOfWeek(first, weekStart));
     // Whole cycles only, so the "every 2 weeks" parity is kept.
     const skip = Math.max(0, Math.floor(skipDays / (7 * interval)) - 1) * 7 * interval;
     for (let i = skip; i < skip + MAX_STEPS * interval; i++) {
-      const date = addDays(first, i);
-      const week = Math.floor(daysBetween(firstWeek, date) / 7);
-      if (week % interval === 0 && days.has(isoWeekday(date))) yield date;
+      const day = firstDay + i;
+      const week = Math.floor((day - firstWeek) / 7);
+      // Day 0, 1970-01-01, was a Thursday (ISO weekday 4).
+      const weekday = ((((day + 3) % 7) + 7) % 7) + 1;
+      if (week % interval === 0 && days.has(weekday)) yield fromDayNumber(day);
     }
     return;
   }
