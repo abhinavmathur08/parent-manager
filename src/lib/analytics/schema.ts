@@ -168,6 +168,8 @@ export const ANALYTICS_EVENTS = {
     via: oneOf('chip', 'detail', 'take'),
   },
   task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
+  // Counts only: never a template ID or the household's stage (spec 3.3, AS3-3).
+  checklist_started: { items_count: count(100), items_removed_count: count(100) },
   event_created: {
     kind: code,
     all_day: bool,
