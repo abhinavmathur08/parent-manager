@@ -24,6 +24,7 @@ import { AssignSheet } from './assign-sheet';
 import { useTaskRows } from './data';
 import { dayLabel, dueLabel, taskTitle } from './labels';
 import { useTaskLimits } from './limits';
+import { ChoreScopeSheet } from './scope-sheet';
 import { isChore, type TaskRow as TaskRowData } from './tables';
 import { TaskRow } from './task-row';
 import { buildTaskView, type TaskFilter, type TaskItem } from './view';
@@ -86,7 +87,9 @@ export function TasksScreen({
   const members = useCalendarMembers(household.id);
   const [filter, setFilter] = useState<TaskFilter>({ kind: 'everyone' });
   const [showDone, setShowDone] = useState(false);
-  const [assigning, setAssigning] = useState<TaskRowData | null>(null);
+  const [assigning, setAssigning] = useState<TaskItem | null>(null);
+  /** A chore whose delete asks "this occurrence" or "the whole chore" (FR3-TASK-8). */
+  const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [error, setError] = useState(false);
   const failed = () => setError(true);
   const writes = useTaskWrites(userId);
@@ -121,7 +124,19 @@ export function TasksScreen({
   const canEdit = (task: TaskRowData) => isParent || task.created_by === userId;
 
   const toggle = (item: TaskItem) => {
-    const { task } = item;
+    const { task, occurrence } = item;
+    if (occurrence) {
+      // One occurrence: the next one comes up, and undo brings this one back (FR3-CHORE-2).
+      void writes.completeOccurrence(task, occurrence, item.overdue).catch(failed);
+      undoable.hold({
+        message: t('tasks.completed'),
+        hidden: [],
+        commit: async () => undefined,
+        undo: () => writes.reopenOccurrence(occurrence.id),
+      });
+      return;
+    }
+    if (isChore(task)) return;
     if (task.done) {
       void writes.reopen(task).catch(failed);
       return;
@@ -135,8 +150,22 @@ export function TasksScreen({
       undo: () => writes.reopen(task),
     });
   };
-  const take = (task: TaskRowData) =>
-    void writes.assign(task, userId, 'self', 'take').catch(failed);
+  const take = ({ task, occurrence }: TaskItem) =>
+    void (
+      occurrence
+        ? writes.assignOccurrence(occurrence, userId, 'self', 'take')
+        : writes.assign(task, userId, 'self', 'take')
+    ).catch(failed);
+  const skip = ({ occurrence }: TaskItem) => {
+    if (!occurrence) return;
+    void writes.skipOccurrence(occurrence).catch(failed);
+    undoable.hold({
+      message: t('tasks.skipped'),
+      hidden: [],
+      commit: async () => undefined,
+      undo: () => writes.reopenOccurrence(occurrence.id, true),
+    });
+  };
   const remove = (task: TaskRowData) =>
     // A delete is a final tombstone, so it's held behind the undo bar (NFR-REL-5).
     undoable.hold({
@@ -178,12 +207,12 @@ export function TasksScreen({
         onToggle={() => toggle(item)}
         onOpen={onOpen ? () => onOpen(task.id) : undefined}
         onAssign={
-          !task.done && mayAssign && !(task.shared && !assigneeId && !isParent)
-            ? () => setAssigning(task)
+          !item.done && mayAssign && !(task.shared && !assigneeId && !isParent)
+            ? () => setAssigning(item)
             : null
         }
-        onTake={!task.done && task.shared && !assigneeId && userId ? () => take(task) : null}
-        onDelete={canEdit(task) ? () => remove(task) : null}
+        onTake={!item.done && task.shared && !assigneeId && userId ? () => take(item) : null}
+        onDelete={canEdit(task) ? () => (item.occurrence ? setDeleting(item) : remove(task)) : null}
         testID={testID}
       />
     );
@@ -313,14 +342,28 @@ export function TasksScreen({
       {footer}
       <AssignSheet
         visible={assigning !== null}
-        current={assigning?.assignee_user_id ?? null}
+        current={assigning?.assigneeUserId ?? null}
         userId={userId}
         assignable={assignable}
         onPick={(id, role) => {
-          if (assigning) void writes.assign(assigning, id, role, 'chip').catch(failed);
+          const occurrence = assigning?.occurrence;
+          // A chore's chip reassigns only this occurrence (FR3-CHORE-4).
+          if (occurrence) void writes.assignOccurrence(occurrence, id, role, 'chip').catch(failed);
+          else if (assigning) void writes.assign(assigning.task, id, role, 'chip').catch(failed);
           setAssigning(null);
         }}
         onClose={() => setAssigning(null)}
+      />
+      <ChoreScopeSheet
+        action={deleting ? 'delete' : null}
+        onPick={(scope) => {
+          if (deleting) {
+            if (scope === 'one') skip(deleting);
+            else remove(deleting.task);
+          }
+          setDeleting(null);
+        }}
+        onClose={() => setDeleting(null)}
       />
       <Toast
         visible={undoable.current !== null}
