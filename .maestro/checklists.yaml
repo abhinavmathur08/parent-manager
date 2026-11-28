@@ -1,0 +1,62 @@
+# K-02.1 (S-47, FR3-CHK-1, FR3-CHK-3, FR3-CHK-4): a parent opens the starter checklists from the
+# Tasks tab, starts "first weeks", unticks two items and sees the rest as tasks. A new household
+# has no people, so no stage: every template is listed and none is suggested.
+# K-02.2 (S-48, FR3-CHK-6): starting opens the checklist with its progress.
+# Needs the local stack; see the Testing section of README.md.
+appId: ${APP_ID || 'com.myparentmanager'}
+tags:
+  - backend
+---
+- runFlow: subflows/create-household.yaml
+- tapOn:
+    id: tab-tasks
+- extendedWaitUntil:
+    visible:
+      id: tasks-empty
+    timeout: 10000
+- tapOn:
+    id: tasks-checklists
+- extendedWaitUntil:
+    visible:
+      id: checklists-template-first_weeks
+    timeout: 10000
+- tapOn:
+    id: checklists-template-first_weeks
+- extendedWaitUntil:
+    visible:
+      id: checklist-preview
+    timeout: 10000
+# US "first weeks" has 9 items; untick the first two. The start button is below the items on
+# smaller screens, so scroll to it before reading its count.
+- tapOn:
+    id: checklist-item-0
+- tapOn:
+    id: checklist-item-1
+- scrollUntilVisible:
+    element:
+      id: checklist-start
+    centerElement: true
+- assertVisible: Start with 7 tasks
+- tapOn:
+    id: checklist-start
+# Starting opens the checklist (S-48) with its progress in text.
+- extendedWaitUntil:
+    visible:
+      id: checklist-screen
+    timeout: 10000
+- assertVisible: 0 of 7 done
+- tapOn:
+    id: checklist-screen-title-back
+# Back on the Tasks tab: the kept items are tasks for anyone, some dated, some Anytime.
+- extendedWaitUntil:
+    visible:
+      id: tasks-screen
+    timeout: 10000
+- assertNotVisible:
+    id: tasks-empty
+# "Agree when visitors are welcome" counts from today; the unticked birth certificate item isn't there.
+- assertVisible:
+    id: tasks-today-0
+    text: .*Agree when visitors.*
+- assertNotVisible: .*birth certificate.*
+- runFlow: subflows/sign-out.yaml
