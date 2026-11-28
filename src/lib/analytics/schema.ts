@@ -145,6 +145,29 @@ export const ANALYTICS_EVENTS = {
     source: oneOf('leftovers', 'household', 'starter'),
   },
   calendar_viewed: { view: oneOf('agenda', 'day', 'week') },
+  // Phase 3, spec-phase3 section 3.1.
+  tasks_viewed: { filter: oneOf('mine', 'everyone', 'member') },
+  task_created: {
+    source: oneOf('manual', 'plan_entry', 'grocery_item', 'event', 'document', 'checklist'),
+    has_due: bool,
+    has_time: bool,
+    assignee_role: oneOf('none', 'self', 'parent', 'helper'),
+    shared: bool,
+    repeats: bool,
+    reminder: bool,
+  },
+  task_completed: {
+    source: oneOf('manual', 'plan_entry', 'grocery_item', 'event', 'document', 'checklist'),
+    was_overdue: bool,
+    by_assignee: bool,
+    recurring: bool,
+  },
+  task_reopened: { recurring: bool },
+  task_assigned: {
+    assignee_role: oneOf('none', 'self', 'parent', 'helper'),
+    via: oneOf('chip', 'detail', 'take'),
+  },
+  task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
   event_created: {
     kind: code,
     all_day: bool,
