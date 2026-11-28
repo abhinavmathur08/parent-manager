@@ -1,0 +1,179 @@
+# T-03.2 (FR3-CHORE-1, FR3-CHORE-2, FR3-CHORE-4, D-26): on a Premium household, a parent adds a
+# daily chore taking turns with the other parent, completes today's, and sees the next one
+# assigned to the other parent. Sam starts Premium on the mock store (as premium.yaml does) and
+# invites Alex, who joins (as join-by-code.yaml does) and adds the chore. Ends signed out.
+# Needs the local stack with the mock store on; see the Testing section of README.md.
+appId: ${APP_ID || 'com.myparentmanager'}
+tags:
+  - backend
+---
+- runFlow:
+    file: subflows/create-household.yaml
+    env:
+      NAME: Sam
+- tapOn:
+    id: tab-household
+- tapOn:
+    id: open-members
+- extendedWaitUntil:
+    visible:
+      id: members-screen-title
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: open-invite
+- tapOn:
+    id: open-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-sheet-header
+    timeout: 10000
+# A caregiver seat needs Premium: start the trial from there.
+- tapOn:
+    id: invite-role-caregiver
+- tapOn:
+    id: invite-see-premium
+- extendedWaitUntil:
+    visible:
+      id: premium-sheet-header
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: premium-terms
+- tapOn:
+    id: premium-start-trial
+- extendedWaitUntil:
+    visible:
+      id: premium-status-active
+    timeout: 90000
+- tapOn:
+    id: premium-done
+# Invite Alex as a parent and copy the code.
+- scrollUntilVisible:
+    element:
+      id: open-invite
+- tapOn:
+    id: open-invite
+- extendedWaitUntil:
+    visible:
+      id: invite-sheet-header
+    timeout: 10000
+- tapOn:
+    id: invite-role-parent
+- tapOn:
+    id: invite-create
+- extendedWaitUntil:
+    visible:
+      id: invite-code
+    timeout: 10000
+- copyTextFrom:
+    id: invite-code
+# Alex signs up on the same device and joins; the subflow clears the app's state first.
+- runFlow: subflows/sign-up-with-email.yaml
+- extendedWaitUntil:
+    visible:
+      id: welcome-name
+    timeout: 20000
+- tapOn:
+    id: welcome-name
+- inputText: Alex
+- hideKeyboard
+- tapOn:
+    id: welcome-join
+- extendedWaitUntil:
+    visible:
+      id: join-code
+    timeout: 10000
+- tapOn:
+    id: join-code
+- inputText: ${maestro.copiedText}
+- hideKeyboard
+- tapOn:
+    id: join-continue
+- extendedWaitUntil:
+    visible:
+      id: join-preview
+    timeout: 10000
+- tapOn:
+    id: join-accept
+- extendedWaitUntil:
+    visible:
+      id: plan-days
+    timeout: 20000
+
+# Alex adds a daily chore from today, taking turns: Alex, then Sam.
+- tapOn:
+    id: tab-tasks
+- extendedWaitUntil:
+    visible:
+      id: tasks-screen
+    timeout: 10000
+- tapOn:
+    id: tasks-add
+- extendedWaitUntil:
+    visible:
+      id: task-title
+    timeout: 10000
+- inputText: Take out the bins
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: task-repeat-schedule
+    centerElement: true
+- tapOn:
+    id: task-repeat-schedule
+- scrollUntilVisible:
+    element:
+      id: task-repeat-rule-daily
+    centerElement: true
+- tapOn:
+    id: task-repeat-rule-daily
+# Rotation is Premium; the household's Premium reaches Alex's device from the server.
+- scrollUntilVisible:
+    element:
+      id: task-turn-me
+    centerElement: true
+    timeout: 30000
+- tapOn:
+    id: task-turn-me
+- tapOn:
+    id: task-turn-0
+- tapOn:
+    id: task-save
+- extendedWaitUntil:
+    notVisible:
+      id: task-title
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: tasks-today-0
+      text: .*Take out the bins.*For you.*
+    timeout: 10000
+
+# Completing today's brings up tomorrow's, on Sam's turn (FR3-CHORE-2, FR3-CHORE-4).
+- tapOn:
+    id: tasks-today-0-check
+- assertVisible:
+    id: tasks-undo
+- extendedWaitUntil:
+    visible:
+      id: tasks-upcoming-0-0
+      text: .*Take out the bins.*For Sam.*
+    timeout: 10000
+- assertNotVisible:
+    id: tasks-today
+# Task detail shows the turns and today's in the history (FR3-CHORE-3).
+- tapOn:
+    id: tasks-upcoming-0-0
+- extendedWaitUntil:
+    visible:
+      id: task-detail-rotation
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: task-detail-occurrence-0
+    centerElement: true
+- assertVisible:
+    id: task-detail-occurrence-0
+    text: .*done by You.*
+- runFlow: subflows/sign-out.yaml
