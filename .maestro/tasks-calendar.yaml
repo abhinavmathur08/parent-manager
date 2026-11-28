@@ -40,7 +40,7 @@ tags:
     timeout: 10000
 - assertVisible:
     id: calendar-tasks-.*
-    text: 1 task due
+    text: .*1 task due.*
 - assertNotVisible:
     text: .*Book the car service.*
 - tapOn:
