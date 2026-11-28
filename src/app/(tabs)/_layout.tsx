@@ -17,6 +17,7 @@ import { DefrostScheduler } from '@/features/notifications/defrost-scheduler';
 import { EventReminderScheduler } from '@/features/notifications/event-reminder-scheduler';
 import { NotificationResponses } from '@/features/notifications/notification-responses';
 import { PushRegistration } from '@/features/notifications/push-registration';
+import '@/features/checklists/sync';
 import '@/features/planner/sync';
 import '@/features/recipes/sync';
 import '@/features/tasks/sync';
