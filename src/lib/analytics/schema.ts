@@ -176,6 +176,8 @@ export const ANALYTICS_EVENTS = {
   checklist_started: { items_count: count(100), items_removed_count: count(100) },
   checklist_suggested: {},
   checklist_completed: { items_count: count(100) },
+  task_template_saved: { items_count: count(200) },
+  task_template_applied: { items_count: count(200) },
   // Spec-phase3 section 3.5.
   task_reminder_set: { offset: oneOf('at_time', 'morning', 'day_before') },
   // Spec-phase3 section 3.6.
