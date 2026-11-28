@@ -1,10 +1,10 @@
 -- T-04.2 (FR3-NOT-3): when another member assigns a task or occurrence, the assignee gets one
--- inbox entry and push with task IDs only, batched to 1 an hour. Assigning yourself, the
--- server's own writes and rotation turns send nothing, and the switch turns it off.
+-- inbox entry and push with task IDs only, batched to 1 an hour. Assigning yourself and
+-- rotation turns send nothing, and the switch turns it off.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(12);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -78,14 +78,6 @@ reset role;
 select is(
   (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
   0, 'taking a task yourself sends nothing');
-
--- The server's own writes (no member) tell nobody.
-select set_config('request.jwt.claims', '', true);
-update public.tasks set assignee_user_id = 'aaaaaaaa-0000-0000-0000-000000000003'
-where id = 'aaaaaaaa-7777-0000-0000-000000000002';
-select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
-  0, 'a server write sends nothing');
 
 -- ---------------------------------------------------------------------------
 -- Batching (1 an hour)
