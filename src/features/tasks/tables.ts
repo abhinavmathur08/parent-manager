@@ -41,6 +41,8 @@ export const TASK_OCCURRENCES = {
     original_date: 'text',
     assignee_user_id: 'text',
     skipped: 'boolean',
+    skipped_at: 'text',
+    skipped_by: 'text',
     done: 'boolean',
     done_at: 'text',
     done_by: 'text',
@@ -109,6 +111,9 @@ export type TaskOccurrenceRow = SyncRow & {
   original_date: string;
   assignee_user_id: string | null;
   skipped: boolean;
+  /** Set by the server when it's skipped, cleared when it's unskipped (FR3-CHORE-3). */
+  skipped_at: string | null;
+  skipped_by: string | null;
   done: boolean;
   done_at: string | null;
   done_by: string | null;
