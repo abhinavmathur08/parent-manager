@@ -11,12 +11,15 @@ export type TaskLimits = {
   freeChores: number;
   upcomingDays: number;
   doneHistoryWeeks: number;
+  /** Weeks of trends on S-49 (FR3-LOAD-2), Premium. */
+  trendWeeks: number;
 };
 
 export const DEFAULT_TASK_LIMITS: TaskLimits = {
   freeChores: 3,
   upcomingDays: 14,
   doneHistoryWeeks: 4,
+  trendWeeks: 12,
 };
 
 const whole = (value: unknown, min: number, max: number, fallback: number) =>
@@ -30,6 +33,7 @@ export function parseTaskLimits(value: unknown): TaskLimits {
     freeChores: whole(v.free_chores, 0, 1000, DEFAULT_TASK_LIMITS.freeChores),
     upcomingDays: whole(v.upcoming_days, 1, 90, DEFAULT_TASK_LIMITS.upcomingDays),
     doneHistoryWeeks: whole(v.done_history_weeks, 0, 520, DEFAULT_TASK_LIMITS.doneHistoryWeeks),
+    trendWeeks: whole(v.trend_weeks, 1, 52, DEFAULT_TASK_LIMITS.trendWeeks),
   };
 }
 
