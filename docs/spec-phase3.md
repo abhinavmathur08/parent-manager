@@ -221,7 +221,7 @@ This is the vision's "anything to tasks" link for the modules that exist by Phas
 - **FR3-LINK-4:** A task made from a document never copies the document's title or category into the task, since tasks sit outside the vault lock (security finding SR2-L4). Opening its source goes through the vault lock.
 - **FR3-LINK-5:** Task detail shows the source as a chip ("from the plan", "from the list", "from the calendar", "from the vault", "from a checklist") that opens it, subject to R3-ACC-2. If the source is deleted, the chip says it's no longer available and the task stays.
 - **FR3-LINK-6:** Completing a task never changes its source, and changing the source never changes the task, except that a source event's date change doesn't move the task (PROPOSED: the parent may want the prep done anyway).
-- **FR3-LINK-7:** **Tasks on the calendar:** each day in the Calendar tab shows the number of tasks due that day that the member can see, as one compact row (like meals, FR2-CAL-5). Tapping opens the Tasks tab on that day. Tasks are never copied into device calendars.
+- **FR3-LINK-7:** **Tasks on the calendar:** each day in the Calendar tab shows the number of tasks due that day that the member can see, as one compact row (like meals, FR2-CAL-5). Tapping opens the Tasks tab on that day. Tasks are never copied into device calendars. Decided reading (2026-11-28): the count is of **open tasks with a due date** only; done tasks and Anytime tasks don't show on the calendar. A chore counts on the day of its next open occurrence, as its row shows on the Tasks tab.
 
 **Acceptance criteria**
 

@@ -120,7 +120,7 @@ export function DayView(props: DayWeekProps) {
   const { locale, timeZone, weekStart, today, date, onDateChange, stacked } = props;
   const [day] = useDays(timeZone, weekStart, date, 1);
   const meals = useCalendarMeals();
-  const taskCounts = useCalendarTaskCounts(timeZone);
+  const taskCounts = useCalendarTaskCounts(timeZone, weekStart);
   const layout = useMemo(() => dayLayout(day!.items), [day]);
   const row = (item: AgendaItem) => <ItemRow key={item.key} item={item} {...props} />;
 
@@ -205,7 +205,7 @@ export function WeekView(props: DayWeekProps & { onOpenDay: (date: PlanDate) => 
   const start = startOfWeek(date, weekStart);
   const days = useDays(timeZone, weekStart, start, 7);
   const meals = useCalendarMeals();
-  const taskCounts = useCalendarTaskCounts(timeZone);
+  const taskCounts = useCalendarTaskCounts(timeZone, weekStart);
   const thisWeek = startOfWeek(today, weekStart);
 
   return (

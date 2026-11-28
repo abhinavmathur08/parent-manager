@@ -37,6 +37,7 @@ function Tasks({ membership }: { membership: Membership }) {
           id: membership.householdId,
           locale: membership.locale,
           timezone: membership.timezone ?? null,
+          weekStart: membership.weekStart === 1 ? 1 : 7,
         }}
         userId={userId}
         isParent={membership.role === 'parent'}
@@ -44,6 +45,19 @@ function Tasks({ membership }: { membership: Membership }) {
         day={isPlanDate(date) ? date : null}
         onClearDay={() => router.setParams({ date: undefined })}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
+        // S-49, for parents (FR3-LOAD-1).
+        headerActions={
+          membership.role === 'parent'
+            ? [
+                {
+                  icon: 'people',
+                  label: t('tasks.load.title'),
+                  onPress: () => router.push('/tasks/load'),
+                  testID: 'tasks-load',
+                },
+              ]
+            : undefined
+        }
         footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
       />
       {editor.sheet}

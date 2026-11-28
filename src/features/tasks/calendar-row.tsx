@@ -5,36 +5,39 @@ import { Pressable, StyleSheet } from 'react-native';
 import { PRESSED_OPACITY } from '@/components/focus-ring';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
-import { toDate, type PlanDate } from '@/features/planner/week';
+import { toDate, type PlanDate, type WeekStart } from '@/features/planner/week';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, type AppLocale } from '@/i18n';
 
 import { useTaskRows } from './data';
-import type { TaskRow } from './tables';
-import { dueDate } from './view';
+import { buildTaskView, openCountsByDate } from './view';
 
 /**
- * Open tasks due on each day in the household's timezone (FR3-LINK-7). Counted from the
- * member's local copy, which holds only the tasks they can see (R3-ACC-1), so a helper's count
- * never includes a parent's private task. Done tasks and tasks with no due aren't counted.
+ * Each day's count of open tasks the member can see (FR3-LINK-7), as the Tasks tab groups them:
+ * built from the member's local copy, which holds only the tasks they can see (R3-ACC-1), so a
+ * helper's count never includes a parent's private task. A chore counts on the day of its next
+ * open occurrence. Done tasks and tasks with no due aren't counted.
  */
-export function taskCountsByDate(
-  tasks: readonly TaskRow[],
+export function useCalendarTaskCounts(
   timeZone: string,
+  weekStart: WeekStart,
 ): Map<PlanDate, number> {
-  const counts = new Map<PlanDate, number>();
-  for (const task of tasks) {
-    if (task.deleted_at || task.done) continue;
-    const date = dueDate(task, timeZone);
-    if (date) counts.set(date, (counts.get(date) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** Each day's count of open tasks the member can see, from the local copy (FR3-LINK-7). */
-export function useCalendarTaskCounts(timeZone: string): Map<PlanDate, number> {
-  const { tasks } = useTaskRows();
-  return useMemo(() => taskCountsByDate(tasks, timeZone), [tasks, timeZone]);
+  const { tasks, occurrences } = useTaskRows();
+  return useMemo(
+    () =>
+      openCountsByDate(
+        buildTaskView(tasks, {
+          filter: { kind: 'everyone' },
+          userId: null,
+          timeZone,
+          now: new Date(),
+          upcomingDays: 0,
+          occurrences,
+          weekStart,
+        }),
+      ),
+    [tasks, occurrences, timeZone, weekStart],
+  );
 }
 
 const DAY_FORMAT = { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' } as const;

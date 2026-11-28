@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AgendaScreen } from '@/features/calendar/agenda-screen';
-import { taskCountsByDate } from '@/features/tasks/calendar-row';
+import { buildTaskView, openCountsByDate } from '@/features/tasks/view';
 import type { TaskRow } from '@/features/tasks/tables';
 
 let mockRows: Record<string, unknown[]> = {};
@@ -75,17 +75,25 @@ afterEach(() => jest.useRealTimers());
 
 describe('tasks on the calendar (FR3-LINK-7)', () => {
   it("counts open tasks by their due day in the household's timezone", () => {
-    const counts = taskCountsByDate(
-      [
-        task('a', { due_date: '2026-11-18' }),
-        // 01:30 UTC on the 19th is still the 18th in New York.
-        task('b', { due_at: '2026-11-19T01:30:00Z' }),
-        task('c', { due_date: '2026-11-18', done: true }),
-        task('d', { due_date: '2026-11-18', deleted_at: '2026-11-17T00:00:00Z' }),
-        task('e'),
-        task('f', { due_date: '2026-11-20' }),
-      ],
-      'America/New_York',
+    const counts = openCountsByDate(
+      buildTaskView(
+        [
+          task('a', { due_date: '2026-11-18' }),
+          // 01:30 UTC on the 19th is still the 18th in New York.
+          task('b', { due_at: '2026-11-19T01:30:00Z' }),
+          task('c', { due_date: '2026-11-18', done: true }),
+          task('d', { due_date: '2026-11-18', deleted_at: '2026-11-17T00:00:00Z' }),
+          task('e'),
+          task('f', { due_date: '2026-11-20' }),
+        ],
+        {
+          filter: { kind: 'everyone' },
+          userId: null,
+          timeZone: 'America/New_York',
+          now: new Date('2026-11-18T12:00:00Z'),
+          upcomingDays: 0,
+        },
+      ),
     );
     expect([...counts]).toEqual([
       ['2026-11-18', 2],

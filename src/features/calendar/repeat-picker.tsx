@@ -8,7 +8,13 @@ import { addDays, daysBetween, toDate, type PlanDate } from '@/features/planner/
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatNumber, type AppLocale } from '@/i18n';
 
-import { defaultRepeat, REPEAT_CHOICES, REPEAT_ENDS, type RepeatDraft } from './editor';
+import {
+  defaultRepeat,
+  REPEAT_CHOICES,
+  REPEAT_ENDS,
+  type RepeatChoice,
+  type RepeatDraft,
+} from './editor';
 import { REPEAT_LIMITS } from './repeat';
 
 const EPOCH = '1970-01-01';
@@ -26,11 +32,19 @@ export function RepeatPicker({
   date,
   locale,
   onChange,
+  choices = REPEAT_CHOICES,
+  showLabel = true,
+  testID = 'event-repeat',
 }: {
   repeat: RepeatDraft | undefined;
   date: PlanDate;
   locale: AppLocale;
   onChange: (repeat: RepeatDraft) => void;
+  /** The rules offered; a chore's picker leaves out "Doesn't repeat" (T-03.2). */
+  choices?: readonly RepeatChoice[];
+  showLabel?: boolean;
+  /** Prefix of the picker's test IDs. */
+  testID?: string;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -40,18 +54,20 @@ export function RepeatPicker({
   const gap = { gap: theme.space[2] };
 
   return (
-    <View style={gap} testID="event-repeat">
-      <Text variant="label" accessibilityRole="header">
-        {t('calendar.repeat.label')}
-      </Text>
+    <View style={gap} testID={testID}>
+      {showLabel ? (
+        <Text variant="label" accessibilityRole="header">
+          {t('calendar.repeat.label')}
+        </Text>
+      ) : null}
       <View style={[styles.wrap, gap]}>
-        {REPEAT_CHOICES.map((choice) => (
+        {choices.map((choice) => (
           <Chip
             key={choice}
             label={t(`calendar.repeat.${choice}`)}
             selected={repeat.choice === choice}
             onPress={() => set({ choice })}
-            testID={`event-repeat-${choice}`}
+            testID={`${testID}-${choice}`}
           />
         ))}
       </View>
@@ -74,7 +90,7 @@ export function RepeatPicker({
                       : [...repeat.weekdays, day],
                   })
                 }
-                testID={`event-repeat-day-${day}`}
+                testID={`${testID}-day-${day}`}
               />
             );
           })}
@@ -90,7 +106,7 @@ export function RepeatPicker({
                 label={t(`calendar.repeat.end.${end}`)}
                 selected={repeat.end === end}
                 onPress={() => set({ end })}
-                testID={`event-repeat-end-${end}`}
+                testID={`${testID}-end-${end}`}
               />
             ))}
           </View>
@@ -108,7 +124,7 @@ export function RepeatPicker({
                   timeZone: 'UTC',
                 })
               }
-              testID="event-repeat-until"
+              testID={`${testID}-until`}
             />
           ) : null}
           {repeat.end === 'count' ? (
@@ -121,7 +137,7 @@ export function RepeatPicker({
               formatValue={(n) =>
                 t('calendar.repeat.times', { count: n, formatted: formatNumber(n, locale) })
               }
-              testID="event-repeat-count"
+              testID={`${testID}-count`}
             />
           ) : null}
         </>

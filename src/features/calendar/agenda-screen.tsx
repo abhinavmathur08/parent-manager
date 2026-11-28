@@ -96,7 +96,7 @@ export function AgendaScreen({
   const [days, setDays] = useState(AGENDA_DAYS);
   const { events, exceptions, loading } = useCalendarRows();
   const meals = useCalendarMeals();
-  const taskCounts = useCalendarTaskCounts(timeZone);
+  const taskCounts = useCalendarTaskCounts(timeZone, household.weekStart);
   const timeOf = useTimeOf(locale, timeZone);
   const takingOf = useTakingName(household.id, userId);
   const { fontScale } = useWindowDimensions();
