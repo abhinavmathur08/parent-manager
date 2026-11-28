@@ -20,6 +20,7 @@ import { useTaskRows } from './data';
 import { nextOpenOccurrence } from './chores';
 import { dueLabel, repeatLabel, taskTitle } from './labels';
 import { ChoreScopeSheet } from './scope-sheet';
+import { useTaskEdit } from './use-task-edit';
 import { isChore } from './tables';
 import { REMINDER_MINUTES } from './task-editor-sheet';
 import { requestTaskDelete } from './task-events';
@@ -55,10 +56,18 @@ export function TaskDetailScreen({
   const members = useCalendarMembers(household.id);
   const writes = useTaskWrites(userId);
   const [assigning, setAssigning] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  /** A chore's edit or delete asks "this occurrence" or the whole chore (FR3-CHORE-5). */
+  const [scoping, setScoping] = useState<'edit' | 'delete' | null>(null);
   const [error, setError] = useState(false);
   const failed = () => setError(true);
   const undoable = useUndoable(failed);
+  const editor = useTaskEdit({
+    householdId: household.id,
+    locale,
+    timeZone,
+    userId,
+    isParent,
+  });
   const task = tasks.find((row) => row.id === taskId);
 
   if (!task) {
@@ -296,8 +305,19 @@ export function TaskDetailScreen({
           {canEdit ? (
             <Button
               variant="secondary"
+              label={t('tasks.actions.edit')}
+              onPress={() =>
+                open ? setScoping('edit') : editor.edit(task, taskTitle(task, t), null)
+              }
+              fullWidth
+              testID="task-detail-edit"
+            />
+          ) : null}
+          {canEdit ? (
+            <Button
+              variant="secondary"
               label={t('tasks.actions.delete')}
-              onPress={() => (open ? setDeleting(true) : remove())}
+              onPress={() => (open ? setScoping('delete') : remove())}
               fullWidth
               testID="task-detail-delete"
             />
@@ -321,14 +341,22 @@ export function TaskDetailScreen({
         onClose={() => setAssigning(false)}
       />
       <ChoreScopeSheet
-        action={deleting ? 'delete' : null}
+        action={scoping}
         onPick={(scope) => {
-          setDeleting(false);
-          if (scope === 'one') skip(true);
-          else remove();
+          setScoping(null);
+          if (scoping === 'delete') {
+            if (scope === 'one') skip(true);
+            else remove();
+          } else if (scope === 'one') {
+            // One occurrence stores only who does it, and whether it's skipped (R3-CHORE-1).
+            setAssigning(true);
+          } else if (open) {
+            editor.edit(task, taskTitle(task, t), open.originalDate);
+          }
         }}
-        onClose={() => setDeleting(false)}
+        onClose={() => setScoping(null)}
       />
+      {editor.sheet}
       <Toast
         visible={undoable.current !== null}
         message={undoable.current?.message ?? ''}

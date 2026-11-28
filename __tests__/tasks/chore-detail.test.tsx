@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TaskDetailScreen } from '@/features/tasks/task-detail-screen';
@@ -184,5 +184,37 @@ describe('a chore on S-46 (FR3-CHORE-1, FR3-CHORE-3, FR3-CHORE-4, FR3-TASK-8)', 
     mockRows.tasks = [task({ ...chore, repeat: null, after_done_days: 3 })];
     await show();
     expect(screen.getByTestId('task-detail-repeat')).toHaveTextContent(/3 days after it's done/);
+  });
+
+  it('edits this and future ones from the next occurrence, leaving the history', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('task-detail-edit'));
+    await fireEvent.press(await screen.findByTestId('task-scope-all'));
+    expect(await screen.findByText('Change this and future ones')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('task-repeat-rule-daily'));
+    await act(async () => fireEvent.press(screen.getByTestId('task-save')));
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'tasks',
+      't1',
+      expect.objectContaining({ due_date: '2026-11-19', repeat: { freq: 'daily' } }),
+    );
+    expect(mockInsert).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalledWith(
+      'task_occurrences',
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('edits just this one by choosing who does it', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('task-detail-edit'));
+    await fireEvent.press(await screen.findByTestId('task-scope-one'));
+    await fireEvent.press(await screen.findByTestId('task-assign-me'));
+    expect(mockInsert).toHaveBeenCalledWith(
+      'task_occurrences',
+      occurrenceId('t1', '2026-11-19'),
+      expect.objectContaining({ assignee_user_id: 'me' }),
+    );
   });
 });

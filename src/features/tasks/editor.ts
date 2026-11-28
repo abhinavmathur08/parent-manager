@@ -1,14 +1,16 @@
 import {
   defaultRepeat,
+  repeatFromRule,
   repeatRule,
   wallInstant,
   type EventDraft,
   type RepeatDraft,
 } from '@/features/calendar/editor';
+import { wallTime } from '@/features/calendar/repeat';
 import { todayIn, type PlanDate } from '@/features/planner/week';
 import type { MemberRole } from '@/features/household/invitations';
 
-import { TASK_LIMITS, type TaskReminder, type TaskSourceKind } from './tables';
+import { TASK_LIMITS, type TaskReminder, type TaskRow, type TaskSourceKind } from './tables';
 
 /**
  * The task editor's form (S-45, FR3-TASK-2), kept on the device as a draft so it survives the
@@ -190,4 +192,55 @@ export function assigneeRole(
   if (!assigneeUserId) return 'none';
   if (assigneeUserId === userId) return 'self';
   return roleOf(assigneeUserId) === 'parent' ? 'parent' : 'helper';
+}
+
+/**
+ * A saved task as the editor's draft (S-45 from S-46). For a chore's "this and future ones"
+ * (FR3-CHORE-5) the due starts from `from`, its next open occurrence, so the changed rule runs
+ * from there and the done and skipped occurrences before it stay as they were. `title` is what
+ * the row shows, so an unedited checklist item's text can be edited (FR3-CHK-5).
+ */
+export function draftFromTask(
+  task: TaskRow,
+  title: string,
+  timeZone: string,
+  from: PlanDate | null,
+): TaskDraft {
+  const wall = task.due_at ? wallTime(Date.parse(task.due_at), timeZone) : null;
+  const date = from ?? task.due_date ?? wall?.date ?? todayIn(timeZone);
+  const repeat = repeatFromRule(task.repeat, date);
+  return {
+    title,
+    due: task.due_at ? 'time' : task.due_date ? 'date' : 'none',
+    date,
+    minutes: wall ? wall.hour * 60 + wall.minute : DEFAULT_DUE_MINUTES,
+    assigneeUserId: task.assignee_user_id,
+    reminder: task.reminder,
+    notes: task.notes ?? '',
+    shared: task.shared,
+    repeatMode: task.after_done_days != null ? 'after_done' : task.repeat ? 'schedule' : 'none',
+    repeat: repeat.choice === 'none' ? { ...repeat, choice: 'weekly' } : repeat,
+    afterDoneDays: task.after_done_days ?? AFTER_DONE_DAYS.initial,
+    rotation: task.rotation_user_ids ?? [],
+  };
+}
+
+/**
+ * The columns an edit writes. What the server stamps, the completion and the source stay as
+ * they are, and an unedited checklist item keeps its ID rather than its text (R3-TASK-2).
+ */
+export function editValues(task: TaskRow, draft: TaskDraft, shownTitle: string, timeZone: string) {
+  const values = taskValues(draft, timeZone, null);
+  return {
+    title: task.title === null && values.title === shownTitle.trim() ? null : values.title,
+    notes: values.notes,
+    due_date: values.due_date,
+    due_at: values.due_at,
+    assignee_user_id: values.assignee_user_id,
+    shared: values.shared,
+    reminder: values.reminder,
+    repeat: values.repeat,
+    after_done_days: values.after_done_days,
+    rotation_user_ids: values.rotation_user_ids,
+  };
 }

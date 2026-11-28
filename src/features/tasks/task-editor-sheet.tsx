@@ -56,6 +56,8 @@ export type TaskEditorSheetProps = {
    * cap, and rotation is hidden on Free, as "share with helpers" is.
    */
   onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
+  /** The sheet's title: "New task" unless editing. */
+  heading?: string;
 };
 
 const EPOCH = '1970-01-01';
@@ -90,6 +92,7 @@ export function TaskEditorSheet({
   saving = false,
   choreCap = { reached: false, limit: 0 },
   onPremium,
+  heading,
 }: TaskEditorSheetProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -113,7 +116,7 @@ export function TaskEditorSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={t('tasks.editor.title')}
+      title={heading ?? t('tasks.editor.title')}
       variant="form"
       testID="task-editor"
       footer={

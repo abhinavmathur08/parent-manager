@@ -2012,7 +2012,9 @@
       "turnsHint": "Tap members in the order they take turns. Each time it's done, the next one is up.",
       "turn": "{{position}}. {{name}}",
       "turnsMore": "Choose at least one more member to take turns.",
-      "turnsPremium": "Take turns with Premium"
+      "turnsPremium": "Take turns with Premium",
+      "editTitle": "Edit task",
+      "editChoreTitle": "Change this and future ones"
     },
     "completed": "Task done",
     "deleted": "Task deleted",
@@ -2026,7 +2028,8 @@
       "assign": "Assign",
       "take": "I'll do it",
       "delete": "Delete",
-      "skip": "Skip this one"
+      "skip": "Skip this one",
+      "edit": "Edit"
     },
     "assign": {
       "title": "Who is it for?"
