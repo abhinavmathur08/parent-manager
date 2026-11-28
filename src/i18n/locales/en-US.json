@@ -2012,7 +2012,8 @@
       "reopenTitle": "Reopen {{title}}",
       "assign": "Assign",
       "take": "I'll do it",
-      "delete": "Delete"
+      "delete": "Delete",
+      "skip": "Skip this one"
     },
     "assign": {
       "title": "Who is it for?"
@@ -2035,7 +2036,13 @@
       "created": "Added by {{name}}, {{when}}",
       "changed": "Last changed by {{name}}, {{when}}",
       "completed": "Done by {{name}}, {{when}}",
-      "assignHint": "Opens the list of members to assign it to"
+      "assignHint": "Opens the list of members to assign it to",
+      "turns": "Turns",
+      "choreEnded": "No more to do",
+      "choreHistory": "History",
+      "choreHistoryEmpty": "Nothing done or skipped yet.",
+      "occurrenceDone": "{{date}}: done by {{name}}",
+      "occurrenceSkipped": "{{date}}: skipped by {{name}}"
     },
     "skipped": "Skipped this one",
     "scope": {
@@ -2053,6 +2060,11 @@
         "all": "This and future ones",
         "allHint": "Changes the chore from now on. What's done and skipped stays."
       }
+    },
+    "repeat": {
+      "weeklyOn": "{{every}} on {{days}}",
+      "afterDone_one": "{{formatted}} day after it's done",
+      "afterDone_other": "{{formatted}} days after it's done"
     }
   },
   "checklist": {
