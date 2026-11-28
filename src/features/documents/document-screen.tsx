@@ -9,9 +9,10 @@ import { EmptyState } from '@/components/empty-state';
 import { ListRow } from '@/components/list-row';
 import { Screen } from '@/components/screen';
 import { Toast } from '@/components/toast';
+import { householdTimeZone } from '@/features/calendar/agenda';
 import { usePlanPeople } from '@/features/planner/use-plan-people';
 import { useUndoable } from '@/features/planner/use-undoable';
-import { toDate } from '@/features/planner/week';
+import { todayIn, toDate } from '@/features/planner/week';
 import { documentTaskPrefill } from '@/features/tasks/from-document';
 import type { TaskPrefill } from '@/features/tasks/editor';
 import { useTheme } from '@/hooks/use-theme';
@@ -194,7 +195,15 @@ export function DocumentScreen({
         <Button
           label={t('tasks.makeTask')}
           variant="secondary"
-          onPress={() => onMakeTask(documentTaskPrefill(doc, t('tasks.prefill.document')))}
+          onPress={() =>
+            onMakeTask(
+              documentTaskPrefill(
+                doc,
+                t('tasks.prefill.document'),
+                todayIn(householdTimeZone(household.timezone)),
+              ),
+            )
+          }
           fullWidth
           testID="document-make-task"
         />

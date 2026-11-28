@@ -17,7 +17,7 @@ describe('tasks from documents (FR3-LINK-4, SR2-L4)', () => {
     };
     const draft = prefilledDraft(
       newTaskDraft(new Date('2026-11-18T17:00:00Z'), zone, 'me', true),
-      documentTaskPrefill(document, 'Renew a document'),
+      documentTaskPrefill(document, 'Renew a document', '2026-11-18'),
     );
     const values = taskValues(draft, zone, 'me');
     const written = JSON.stringify(values);
@@ -29,6 +29,20 @@ describe('tasks from documents (FR3-LINK-4, SR2-L4)', () => {
       source_id: 'd1',
       notes: null,
     });
+  });
+
+  it('is due 30 days before the expiry, or today once that has passed (decided 2026-11-28)', () => {
+    const today = '2026-11-28';
+    expect(documentTaskPrefill({ id: 'd1', expires_on: '2027-03-01' }, 'Renew', today).date).toBe(
+      '2027-01-30',
+    );
+    expect(documentTaskPrefill({ id: 'd1', expires_on: '2026-12-10' }, 'Renew', today).date).toBe(
+      today,
+    );
+    expect(documentTaskPrefill({ id: 'd1', expires_on: '2026-11-01' }, 'Renew', today).date).toBe(
+      today,
+    );
+    expect(documentTaskPrefill({ id: 'd1', expires_on: null }, 'Renew', today).date).toBeNull();
   });
 
   it('opens the source through the vault (the viewer route sits behind VaultGate)', () => {
