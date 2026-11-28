@@ -18,6 +18,7 @@ import { EventReminderScheduler } from '@/features/notifications/event-reminder-
 import { TaskReminderScheduler } from '@/features/notifications/task-reminder-scheduler';
 import { NotificationResponses } from '@/features/notifications/notification-responses';
 import { PushRegistration } from '@/features/notifications/push-registration';
+import '@/features/checklists/sync';
 import '@/features/planner/sync';
 import '@/features/recipes/sync';
 import '@/features/tasks/sync';
