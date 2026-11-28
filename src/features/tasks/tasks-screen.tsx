@@ -15,7 +15,7 @@ import { householdTimeZone } from '@/features/calendar/agenda';
 import { useCalendarMembers } from '@/features/calendar/use-members';
 import type { Member } from '@/features/household/members';
 import { useUndoable } from '@/features/planner/use-undoable';
-import { todayIn } from '@/features/planner/week';
+import { todayIn, type WeekStart } from '@/features/planner/week';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
@@ -24,6 +24,7 @@ import { AssignSheet } from './assign-sheet';
 import { useTaskRows } from './data';
 import { dayLabel, dueLabel, taskTitle } from './labels';
 import { useTaskLimits } from './limits';
+import { ChoreScopeSheet } from './scope-sheet';
 import { isChore, type TaskRow as TaskRowData } from './tables';
 import { TaskRow } from './task-row';
 import { buildTaskView, type TaskFilter, type TaskItem } from './view';
@@ -31,7 +32,7 @@ import { useTaskDeleteRequests } from './task-events';
 import { useTaskWrites } from './writes';
 
 export type TasksScreenProps = {
-  household: { id: string; locale: string; timezone: string | null };
+  household: { id: string; locale: string; timezone: string | null; weekStart?: WeekStart };
   userId: string | null;
   isParent: boolean;
   isPremium: boolean;
@@ -81,19 +82,29 @@ export function TasksScreen({
   const timeZone = householdTimeZone(household.timezone);
   const now = useNow();
   const today = todayIn(timeZone, new Date(now));
-  const { tasks, loading } = useTaskRows();
+  const { tasks, occurrences, loading } = useTaskRows();
   const { upcomingDays } = useTaskLimits();
   const members = useCalendarMembers(household.id);
   const [filter, setFilter] = useState<TaskFilter>({ kind: 'everyone' });
   const [showDone, setShowDone] = useState(false);
-  const [assigning, setAssigning] = useState<TaskRowData | null>(null);
+  const [assigning, setAssigning] = useState<TaskItem | null>(null);
+  /** A chore whose delete asks "this occurrence" or "the whole chore" (FR3-TASK-8). */
+  const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [error, setError] = useState(false);
   const failed = () => setError(true);
   const writes = useTaskWrites(userId);
   const undoable = useUndoable(failed);
 
   // The React Compiler memoizes this.
-  const view = buildTaskView(tasks, { filter, userId, timeZone, now: new Date(now), upcomingDays });
+  const view = buildTaskView(tasks, {
+    filter,
+    userId,
+    timeZone,
+    now: new Date(now),
+    upcomingDays,
+    occurrences,
+    weekStart: household.weekStart,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -113,7 +124,19 @@ export function TasksScreen({
   const canEdit = (task: TaskRowData) => isParent || task.created_by === userId;
 
   const toggle = (item: TaskItem) => {
-    const { task } = item;
+    const { task, occurrence } = item;
+    if (occurrence) {
+      // One occurrence: the next one comes up, and undo brings this one back (FR3-CHORE-2).
+      void writes.completeOccurrence(task, occurrence, item.overdue).catch(failed);
+      undoable.hold({
+        message: t('tasks.completed'),
+        hidden: [],
+        commit: async () => undefined,
+        undo: () => writes.reopenOccurrence(occurrence.id),
+      });
+      return;
+    }
+    if (isChore(task)) return;
     if (task.done) {
       void writes.reopen(task).catch(failed);
       return;
@@ -127,8 +150,22 @@ export function TasksScreen({
       undo: () => writes.reopen(task),
     });
   };
-  const take = (task: TaskRowData) =>
-    void writes.assign(task, userId, 'self', 'take').catch(failed);
+  const take = ({ task, occurrence }: TaskItem) =>
+    void (
+      occurrence
+        ? writes.assignOccurrence(occurrence, userId, 'self', 'take')
+        : writes.assign(task, userId, 'self', 'take')
+    ).catch(failed);
+  const skip = ({ occurrence }: TaskItem) => {
+    if (!occurrence) return;
+    void writes.skipOccurrence(occurrence, true).catch(failed);
+    undoable.hold({
+      message: t('tasks.skipped'),
+      hidden: [],
+      commit: async () => undefined,
+      undo: () => writes.reopenOccurrence(occurrence.id, true),
+    });
+  };
   const remove = (task: TaskRowData) =>
     // A delete is a final tombstone, so it's held behind the undo bar (NFR-REL-5).
     undoable.hold({
@@ -146,9 +183,10 @@ export function TasksScreen({
   const row = (item: TaskItem, testID: string, showDay: boolean) => {
     const { task } = item;
     if (undoable.hidden.includes(task.id)) return null;
-    const spokenDue = dueLabel(task, item.date, { today, locale, timeZone, t });
-    const due = showDay || task.due_at ? spokenDue : null;
-    const assigneeId = task.assignee_user_id;
+    const dueAt = item.occurrence ? item.occurrence.dueAt : task.due_at;
+    const spokenDue = dueLabel({ due_at: dueAt }, item.date, { today, locale, timeZone, t });
+    const due = showDay || dueAt ? spokenDue : null;
+    const assigneeId = item.assigneeUserId;
     const assignee =
       assigneeId === userId
         ? t('tasks.row.assigneeYou')
@@ -163,18 +201,18 @@ export function TasksScreen({
         due={due}
         spokenDue={spokenDue}
         assignee={assignee}
-        done={task.done}
+        done={item.done}
         repeats={isChore(task)}
         chipLabel={assigneeId ? (nameOf(assigneeId) ?? '') : t('tasks.editor.anyone')}
         onToggle={() => toggle(item)}
         onOpen={onOpen ? () => onOpen(task.id) : undefined}
         onAssign={
-          !task.done && mayAssign && !(task.shared && !assigneeId && !isParent)
-            ? () => setAssigning(task)
+          !item.done && mayAssign && !(task.shared && !assigneeId && !isParent)
+            ? () => setAssigning(item)
             : null
         }
-        onTake={!task.done && task.shared && !assigneeId && userId ? () => take(task) : null}
-        onDelete={canEdit(task) ? () => remove(task) : null}
+        onTake={!item.done && task.shared && !assigneeId && userId ? () => take(item) : null}
+        onDelete={canEdit(task) ? () => (item.occurrence ? setDeleting(item) : remove(task)) : null}
         testID={testID}
       />
     );
@@ -304,14 +342,28 @@ export function TasksScreen({
       {footer}
       <AssignSheet
         visible={assigning !== null}
-        current={assigning?.assignee_user_id ?? null}
+        current={assigning?.assigneeUserId ?? null}
         userId={userId}
         assignable={assignable}
         onPick={(id, role) => {
-          if (assigning) void writes.assign(assigning, id, role, 'chip').catch(failed);
+          const occurrence = assigning?.occurrence;
+          // A chore's chip reassigns only this occurrence (FR3-CHORE-4).
+          if (occurrence) void writes.assignOccurrence(occurrence, id, role, 'chip').catch(failed);
+          else if (assigning) void writes.assign(assigning.task, id, role, 'chip').catch(failed);
           setAssigning(null);
         }}
         onClose={() => setAssigning(null)}
+      />
+      <ChoreScopeSheet
+        action={deleting ? 'delete' : null}
+        onPick={(scope) => {
+          if (deleting) {
+            if (scope === 'one') skip(deleting);
+            else remove(deleting.task);
+          }
+          setDeleting(null);
+        }}
+        onClose={() => setDeleting(null)}
       />
       <Toast
         visible={undoable.current !== null}

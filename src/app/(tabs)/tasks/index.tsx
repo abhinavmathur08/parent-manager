@@ -34,14 +34,22 @@ function Tasks({ membership }: { membership: Membership }) {
           id: membership.householdId,
           locale: membership.locale,
           timezone: membership.timezone ?? null,
+          weekStart: membership.weekStart === 1 ? 1 : 7,
         }}
         userId={userId}
         isParent={membership.role === 'parent'}
         isPremium={isPremium}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
+        // S-49 and S-47, for parents (FR3-LOAD-1, FR3-CHK-3).
         headerActions={
           membership.role === 'parent'
             ? [
+                {
+                  icon: 'people',
+                  label: t('tasks.load.title'),
+                  onPress: () => router.push('/tasks/load'),
+                  testID: 'tasks-load',
+                },
                 {
                   label: t('checklists.open'),
                   onPress: () => router.push('/tasks/checklists'),
