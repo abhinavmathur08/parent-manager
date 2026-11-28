@@ -4,7 +4,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StarterChecklistsScreen } from '@/features/checklists/starter-checklists-screen';
 
 const mockInsert = jest.fn(async (..._args: unknown[]) => undefined);
-jest.mock('@/lib/sync', () => ({ useSyncWriter: () => ({ insert: mockInsert }) }));
+let mockRows: Record<string, unknown[]> = {};
+jest.mock('@/lib/sync', () => ({
+  useSyncWriter: () => ({ insert: mockInsert }),
+  useSyncedRows: (table: string) => ({ rows: mockRows[table] ?? [], loading: false }),
+}));
 let mockPeople: unknown[] = [];
 jest.mock('@/features/people/data', () => ({ fetchPeople: async () => mockPeople }));
 const mockTrack = jest.fn();
@@ -17,6 +21,7 @@ const metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 const onStarted = jest.fn();
+const onOpen = jest.fn();
 const show = (region: 'US' | 'GB' = 'US', isParent = true) =>
   render(
     <SafeAreaProvider initialMetrics={metrics}>
@@ -30,6 +35,7 @@ const show = (region: 'US' | 'GB' = 'US', isParent = true) =>
         isParent={isParent}
         onBack={jest.fn()}
         onStarted={onStarted}
+        onOpenChecklist={onOpen}
       />
     </SafeAreaProvider>,
   );
@@ -41,6 +47,7 @@ beforeEach(() => {
   onStarted.mockClear();
   mockPeople = [];
   mockId = 0;
+  mockRows = {};
 });
 afterEach(() => jest.useRealTimers());
 
@@ -95,6 +102,41 @@ describe('S-47 starter checklists (FR3-CHK-1, FR3-CHK-3)', () => {
     await act(async () => undefined);
     await fireEvent.press(screen.getByTestId('checklists-template-hospital_bag'));
     expect(screen.getByTestId('checklist-preview-no-due-month')).toBeTruthy();
+  });
+
+  it('lists started checklists with their progress', async () => {
+    mockRows = {
+      checklists: [
+        {
+          id: 'c1',
+          template_id: 'checklist.newborn.first_weeks',
+          anchor_date: '2026-11-20',
+          created_at: '2026-11-20T10:00:00Z',
+          deleted_at: null,
+        },
+      ],
+      tasks: [
+        {
+          id: 't1',
+          source_kind: 'source.checklist',
+          source_id: 'c1',
+          done: true,
+          deleted_at: null,
+        },
+        {
+          id: 't2',
+          source_kind: 'source.checklist',
+          source_id: 'c1',
+          done: false,
+          deleted_at: null,
+        },
+        { id: 't3', source_kind: null, source_id: null, done: false, deleted_at: null },
+      ],
+    };
+    await show();
+    expect(screen.getByText('1 of 2 done')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('checklists-started-0'));
+    expect(onOpen).toHaveBeenCalledWith('c1');
   });
 
   it('is for parents only (T11)', async () => {

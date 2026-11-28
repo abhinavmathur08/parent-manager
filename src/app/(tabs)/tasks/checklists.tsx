@@ -4,7 +4,7 @@ import { householdTimeZone } from '@/features/calendar/agenda';
 import { StarterChecklistsScreen } from '@/features/checklists/starter-checklists-screen';
 import { useHousehold } from '@/features/household/membership';
 
-/** S-47 starter checklists, opened from the Tasks tab's header (FR3-CHK-1). */
+/** S-47 starter checklists, opened from the Tasks tab's header (FR3-CHK-1). Starting opens S-48. */
 export default function StarterChecklistsRoute() {
   const { state } = useHousehold();
   if (state.status !== 'member') return null;
@@ -20,7 +20,8 @@ export default function StarterChecklistsRoute() {
       }}
       isParent={membership.role === 'parent'}
       onBack={back}
-      onStarted={back}
+      onStarted={(id) => router.replace({ pathname: '/tasks/checklist/[id]', params: { id } })}
+      onOpenChecklist={(id) => router.push({ pathname: '/tasks/checklist/[id]', params: { id } })}
     />
   );
 }

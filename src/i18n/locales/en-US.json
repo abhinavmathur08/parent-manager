@@ -2154,6 +2154,15 @@
       "start_one": "Start with {{count}} task",
       "start_other": "Start with {{count}} tasks",
       "failed": "The checklist couldn't be started. Try again."
+    },
+    "started": "Your checklists",
+    "progress": "{{done}} of {{total}} done",
+    "screen": {
+      "title": "Checklist",
+      "missing": "This checklist was deleted.",
+      "empty": "Every item on this checklist was deleted.",
+      "progress": "{{done}} of {{total}} done",
+      "done": "Done"
     }
   },
   "checklist": {
