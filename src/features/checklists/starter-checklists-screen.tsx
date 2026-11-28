@@ -10,10 +10,13 @@ import { Screen } from '@/components/screen';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { todayIn } from '@/features/planner/week';
+import { useTaskRows } from '@/features/tasks/data';
 import { dayLabel } from '@/features/tasks/labels';
 import { useTheme } from '@/hooks/use-theme';
 import type { Region } from '@/i18n';
 
+import { useChecklists } from './data';
+import { checklistProgress, checklistTasks } from './progress';
 import { useHouseholdStage } from './stage';
 import { checklistAnchor, suggestedDue } from './start';
 import { templatesForRegion, type StarterTemplate } from './templates';
@@ -26,6 +29,8 @@ export type StarterChecklistsScreenProps = {
   onBack: () => void;
   /** After starting, with the new checklist's ID. */
   onStarted: (checklistId: string) => void;
+  /** Opens a started checklist (S-48). */
+  onOpenChecklist: (checklistId: string) => void;
 };
 
 /** The last part of a template ID, for test IDs: `checklist.newborn.first_weeks` is `first_weeks`. */
@@ -42,11 +47,14 @@ export function StarterChecklistsScreen({
   isParent,
   onBack,
   onStarted,
+  onOpenChecklist,
 }: StarterChecklistsScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { stage } = useHouseholdStage(household.id);
   const start = useStartChecklist();
+  const { checklists } = useChecklists();
+  const { tasks } = useTaskRows();
   const [previewing, setPreviewing] = useState<StarterTemplate | null>(null);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [starting, setStarting] = useState(false);
@@ -152,6 +160,24 @@ export function StarterChecklistsScreen({
   return (
     <Screen title={t('checklists.title')} onBack={onBack} testID="checklists-screen">
       <View style={{ gap: theme.space[2] }}>
+        {checklists.length ? (
+          <View testID="checklists-started">
+            <SectionHeader title={t('checklists.started')} />
+            {checklists.map((checklist, i) => {
+              const progress = checklistProgress(checklistTasks(tasks, checklist.id));
+              return (
+                <ListRow
+                  key={checklist.id}
+                  title={t(checklist.template_id)}
+                  subtitle={t('checklists.progress', progress)}
+                  variant="navigation"
+                  onPress={() => onOpenChecklist(checklist.id)}
+                  testID={`checklists-started-${i}`}
+                />
+              );
+            })}
+          </View>
+        ) : null}
         {suggested.length ? (
           <View testID="checklists-suggested">
             <SectionHeader title={t('checklists.suggested')} />

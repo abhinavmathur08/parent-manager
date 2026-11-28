@@ -1,6 +1,7 @@
 # K-02.1 (S-47, FR3-CHK-1, FR3-CHK-3, FR3-CHK-4): a parent opens the starter checklists from the
 # Tasks tab, starts "first weeks", unticks two items and sees the rest as tasks. A new household
 # has no people, so no stage: every template is listed and none is suggested.
+# K-02.2 (S-48, FR3-CHK-6): starting opens the checklist with its progress.
 # Needs the local stack; see the Testing section of README.md.
 appId: ${APP_ID || 'com.myparentmanager'}
 tags:
@@ -38,6 +39,14 @@ tags:
 - assertVisible: Start with 7 tasks
 - tapOn:
     id: checklist-start
+# Starting opens the checklist (S-48) with its progress in text.
+- extendedWaitUntil:
+    visible:
+      id: checklist-screen
+    timeout: 10000
+- assertVisible: 0 of 7 done
+- tapOn:
+    id: checklist-screen-title-back
 # Back on the Tasks tab: the kept items are tasks for anyone, some dated, some Anytime.
 - extendedWaitUntil:
     visible:
