@@ -1938,7 +1938,8 @@
     "allDone": "Everything is done.",
     "makeTask": "Make a task",
     "prefill": {
-      "item": "{{amount}} {{name}}"
+      "item": "{{amount}} {{name}}",
+      "document": "Renew a document"
     },
     "source": {
       "plan_entry": "From the plan",

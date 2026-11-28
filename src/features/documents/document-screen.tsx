@@ -12,6 +12,8 @@ import { Toast } from '@/components/toast';
 import { usePlanPeople } from '@/features/planner/use-plan-people';
 import { useUndoable } from '@/features/planner/use-undoable';
 import { toDate } from '@/features/planner/week';
+import { documentTaskPrefill } from '@/features/tasks/from-document';
+import type { TaskPrefill } from '@/features/tasks/editor';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatNumber } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -35,6 +37,8 @@ export type DocumentScreenProps = {
   sharing?: ReactNode;
   /** Parents can send it out and delete it (FR2-DOC-9, FR2-DOC-10). */
   isParent: boolean;
+  /** "Make a task" with a generic title, never the document's (FR3-LINK-1, FR3-LINK-4). */
+  onMakeTask?: (prefill: TaskPrefill) => void;
 };
 
 const DATE_FORMAT = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' } as const;
@@ -55,6 +59,7 @@ export function DocumentScreen({
   events,
   sharing,
   isParent,
+  onMakeTask,
 }: DocumentScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -185,6 +190,15 @@ export function DocumentScreen({
       </Card>
       {events}
       {sharing}
+      {onMakeTask ? (
+        <Button
+          label={t('tasks.makeTask')}
+          variant="secondary"
+          onPress={() => onMakeTask(documentTaskPrefill(doc, t('tasks.prefill.document')))}
+          fullWidth
+          testID="document-make-task"
+        />
+      ) : null}
       {isParent ? (
         <View style={{ gap: theme.space[2] }}>
           <Button

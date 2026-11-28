@@ -50,4 +50,5 @@ export function sourceAnalytics(
 export const SOURCE_TABLES: Partial<Record<TaskSourceKind, string>> = {
   'source.plan_entry': 'plan_entries',
   'source.grocery_item': 'grocery_items',
+  'source.document': 'documents',
 };

@@ -1,5 +1,6 @@
 import { householdTimeZone } from '@/features/calendar/agenda';
-import { useHousehold } from '@/features/household/membership';
+import { useHousehold, type Membership } from '@/features/household/membership';
+import { useMakeTask } from '@/features/tasks/use-make-task';
 import { useOnline } from '@/hooks/use-online';
 
 import { DocumentPages } from './document-pages';
@@ -22,9 +23,30 @@ export function DocumentViewerRoute({
   onOpenEvent: (eventId: string) => void;
 }) {
   const { state } = useHousehold();
-  const online = useOnline();
   if (state.status !== 'member') return null;
-  const { membership } = state;
+  return (
+    <Viewer
+      membership={state.membership}
+      documentId={documentId}
+      onBack={onBack}
+      onOpenEvent={onOpenEvent}
+    />
+  );
+}
+
+function Viewer({
+  membership,
+  documentId,
+  onBack,
+  onOpenEvent,
+}: {
+  membership: Membership;
+  documentId: string;
+  onBack: () => void;
+  onOpenEvent: (eventId: string) => void;
+}) {
+  const online = useOnline();
+  const makeTask = useMakeTask(membership);
   return (
     <VaultGate>
       <DocumentScreen
@@ -55,7 +77,9 @@ export function DocumentViewerRoute({
         }
         isParent={membership.role === 'parent'}
         onBack={onBack}
+        onMakeTask={(prefill) => makeTask.open(prefill)}
       />
+      {makeTask.sheet}
     </VaultGate>
   );
 }
