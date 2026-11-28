@@ -74,7 +74,7 @@ select lives_ok(
   'items keep a title or a starter item ID, and an offset or Anytime');
 select throws_ok(
   $$insert into public.task_template_items (household_id, template_id, position, title, template_item_id, due_offset_days) values
-    ('00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-4444-0000-0000-000000000001', 1, null, null)$$,
+    ('00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-4444-0000-0000-000000000001', 2, null, null, null)$$,
   '23514', null, 'an item needs a title or a starter item ID');
 select lives_ok(
   $$insert into public.checklists (id, household_id, saved_template_id, anchor_date) values
