@@ -17,6 +17,7 @@ import type { Region } from '@/i18n';
 
 import { useChecklists } from './data';
 import { checklistProgress, checklistTasks, checklistTitle } from './progress';
+import { SavedTemplatesSection } from './saved-templates-section';
 import { useHouseholdStage } from './stage';
 import { checklistAnchor, suggestedDue } from './start';
 import { starterTemplate, templatesForRegion, type StarterTemplate } from './templates';
@@ -31,6 +32,10 @@ export type StarterChecklistsScreenProps = {
   onStarted: (checklistId: string) => void;
   /** Opens a started checklist (S-48). */
   onOpenChecklist: (checklistId: string) => void;
+  /** Saved templates are Premium (K-03, FR3-CHK-7). */
+  isPremium: boolean;
+  /** Opens the Premium sheet for a free household (M-05 sets its trigger). */
+  onPremiumRequired: () => void;
   /** Opens straight on this template's preview, as from the Tasks tab's suggestion. */
   initialTemplateId?: string;
 };
@@ -51,6 +56,8 @@ export function StarterChecklistsScreen({
   onStarted,
   onOpenChecklist,
   initialTemplateId,
+  isPremium,
+  onPremiumRequired,
 }: StarterChecklistsScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -193,6 +200,13 @@ export function StarterChecklistsScreen({
           <SectionHeader title={t(suggested.length ? 'checklists.more' : 'checklists.all')} />
           {others.map(row)}
         </View>
+        <SavedTemplatesSection
+          household={household}
+          isPremium={isPremium}
+          tasks={tasks}
+          onStarted={onStarted}
+          onPremiumRequired={onPremiumRequired}
+        />
       </View>
     </Screen>
   );

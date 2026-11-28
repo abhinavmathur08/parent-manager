@@ -11,6 +11,11 @@ jest.mock('@/lib/sync', () => ({
 }));
 let mockPeople: unknown[] = [];
 jest.mock('@/features/people/data', () => ({ fetchPeople: async () => mockPeople }));
+let mockSaved: unknown[] = [];
+jest.mock('@/features/checklists/saved-templates', () => ({
+  ...jest.requireActual('@/features/checklists/saved-templates'),
+  fetchSavedTemplates: async () => mockSaved,
+}));
 const mockTrack = jest.fn();
 jest.mock('@/lib/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
 let mockId = 0;
@@ -22,7 +27,8 @@ const metrics = {
 };
 const onStarted = jest.fn();
 const onOpen = jest.fn();
-const show = (region: 'US' | 'GB' = 'US', isParent = true) =>
+const onPremium = jest.fn();
+const show = (region: 'US' | 'GB' = 'US', isParent = true, isPremium = false) =>
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <StarterChecklistsScreen
@@ -36,6 +42,8 @@ const show = (region: 'US' | 'GB' = 'US', isParent = true) =>
         onBack={jest.fn()}
         onStarted={onStarted}
         onOpenChecklist={onOpen}
+        isPremium={isPremium}
+        onPremiumRequired={onPremium}
       />
     </SafeAreaProvider>,
   );
@@ -48,6 +56,8 @@ beforeEach(() => {
   mockPeople = [];
   mockId = 0;
   mockRows = {};
+  mockSaved = [];
+  onPremium.mockClear();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -137,6 +147,38 @@ describe('S-47 starter checklists (FR3-CHK-1, FR3-CHK-3)', () => {
     expect(screen.getByText('1 of 2 done')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('checklists-started-0'));
     expect(onOpen).toHaveBeenCalledWith('c1');
+  });
+
+  it('offers saved templates as Premium on Free (FR3-CHK-7)', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('checklists-saved-premium'));
+    expect(onPremium).toHaveBeenCalled();
+  });
+
+  it('applies a saved template as a checklist with offsets from today', async () => {
+    mockSaved = [
+      {
+        id: 'tpl',
+        name: 'Weekend away',
+        items: [{ position: 0, title: 'Pack the car', template_item_id: null, due_offset_days: 2 }],
+      },
+    ];
+    await show('US', true, true);
+    await fireEvent.press(await screen.findByTestId('checklists-saved-0'));
+    await fireEvent.press(screen.getByTestId('saved-template-start'));
+    expect(mockInsert).toHaveBeenNthCalledWith(1, 'checklists', 'id-1', {
+      template_id: null,
+      saved_template_id: 'tpl',
+      anchor_date: '2026-11-28',
+    });
+    expect(mockInsert).toHaveBeenNthCalledWith(
+      2,
+      'tasks',
+      'id-2',
+      expect.objectContaining({ title: 'Pack the car', due_date: '2026-11-30', source_id: 'id-1' }),
+    );
+    expect(mockTrack).toHaveBeenCalledWith('task_template_applied', { items_count: 1 });
+    expect(onStarted).toHaveBeenCalledWith('id-1');
   });
 
   it('is for parents only (T11)', async () => {
