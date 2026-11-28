@@ -21,14 +21,15 @@
  *
  * Rotation (D-26): each occurrence goes to the member after whoever did the last done one;
  * skipping keeps the turn, and reassigning one occurrence changes only that one (R3-CHORE-3).
- * Pure, so every device computes the same answer from the same synced rows.
+ * Pure, so every device computes the same answer from the same synced rows. Dates in the
+ * household's timezone are read with the calendar's cached formatter, since building one for
+ * each chore costs more than expanding it (NFR3-PERF-2).
  */
 import { expandOccurrences, parseRepeat, wallTime, zonedInstant } from '@/features/calendar/repeat';
 import {
   addDays,
   daysBetween,
   toDate,
-  todayIn,
   type PlanDate,
   type WeekStart,
 } from '@/features/planner/week';
@@ -88,7 +89,7 @@ export function choreMode(task: Pick<TaskRow, 'repeat' | 'after_done_days'>): Ch
 /** The chore's first due date in the household's timezone, which its rule repeats from. */
 function firstDate(task: ChoreTask, timeZone: string): PlanDate | null {
   if (task.due_date) return task.due_date;
-  if (task.due_at) return todayIn(timeZone, new Date(task.due_at));
+  if (task.due_at) return wallTime(Date.parse(task.due_at), timeZone).date;
   return null;
 }
 
@@ -143,29 +144,46 @@ function scheduleDates(
 
 type DueAtOn = (date: PlanDate) => string | null;
 
+/** A clock change is at least this far from the next one, in every timezone we serve. */
+const STEADY_DAYS = 100;
+
 /**
- * A timed chore's instant on each date: the first due's wall time there, so it stays at 18:00
- * across daylight-saving changes. The last offset is tried first and checked with one Intl call,
- * since working the offset out afresh takes several (NFR3-PERF-2).
+ * A timed chore's instants on a set of dates: the first due's wall time on each, so it stays at
+ * 18:00 across daylight-saving changes. Working an offset out takes several Intl calls, so it's
+ * found at the ends of the range and searched for only where it changes (NFR3-PERF-2).
  */
-function dueAtOn(task: ChoreTask, timeZone: string): DueAtOn {
+function dueAtsOn(task: ChoreTask, dates: readonly PlanDate[], timeZone: string): DueAtOn {
   if (!task.due_at) return () => null;
   const wall = wallTime(Date.parse(task.due_at), timeZone);
-  const dayMs = ((wall.hour * 60 + wall.minute) * 60 + wall.second) * 1000 + wall.ms;
-  let offset: number | null = null;
-  return (date) => {
-    const local = Date.parse(`${date}T00:00:00Z`) + dayMs;
-    if (offset !== null) {
-      const guess = local - offset;
-      const seen = wallTime(guess, timeZone);
-      if (seen.date === date && seen.hour === wall.hour && seen.minute === wall.minute) {
-        return new Date(guess).toISOString();
-      }
+  const sorted = [...new Set(dates)].sort();
+  const local = (date: PlanDate) =>
+    Date.parse(`${date}T00:00:00Z`) +
+    ((wall.hour * 60 + wall.minute) * 60 + wall.second) * 1000 +
+    wall.ms;
+  const offsets = new Map<PlanDate, number>();
+  const offset = (date: PlanDate) => {
+    let value = offsets.get(date);
+    if (value === undefined) {
+      value = local(date) - zonedInstant({ ...wall, date }, timeZone);
+      offsets.set(date, value);
     }
-    const instant = zonedInstant({ ...wall, date }, timeZone);
-    offset = local - instant;
-    return new Date(instant).toISOString();
+    return value;
   };
+  const fill = (lo: number, hi: number) => {
+    const same =
+      offset(sorted[lo]) === offset(sorted[hi]) &&
+      daysBetween(sorted[lo], sorted[hi]) < STEADY_DAYS;
+    if (same || hi - lo < 2) {
+      for (let i = lo + 1; i < hi; i++) offsets.set(sorted[i], offset(sorted[lo]));
+      if (!same) offset(sorted[hi]);
+      return;
+    }
+    const mid = (lo + hi) >> 1;
+    fill(lo, mid);
+    fill(mid, hi);
+  };
+  if (sorted.length) fill(0, sorted.length - 1);
+  return (date) => new Date(local(date) - offset(date)).toISOString();
 }
 
 /** The date an after-done chore's next occurrence falls on (FR3-CHORE-1). */
@@ -180,7 +198,7 @@ function afterDoneNext(
   const row = byDate.get(last)!;
   // When it was done, or skipped; a write not yet back from the server counts as today.
   const at = row.done ? row.done_at : row.updated_at;
-  const closedOn = at ? todayIn(timeZone, new Date(at)) : today;
+  const closedOn = at ? wallTime(Date.parse(at), timeZone).date : today;
   const next = addDays(closedOn, task.after_done_days ?? 1);
   // Never on or before the occurrence just closed, even if it was done early.
   const after = addDays(last, 1);
@@ -254,8 +272,12 @@ function occurrence(
   dueAt: DueAtOn,
 ): ChoreOccurrence {
   const status = row?.done ? 'done' : row?.skipped ? 'skipped' : 'open';
+  let id = row?.id;
   return {
-    id: row?.id ?? occurrenceId(task.id, date),
+    // Worked out when asked for, since most projected occurrences are never written.
+    get id() {
+      return (id ??= occurrenceId(task.id, date));
+    },
     taskId: task.id,
     originalDate: date,
     dueAt: dueAt(date),
@@ -275,7 +297,7 @@ export function nextOpenOccurrence(
   const byDate = rowsByDate(task, rows);
   const date = nextOpenDate(task, byDate, ctx);
   if (date === null) return null;
-  const dueAt = dueAtOn(task, ctx.timeZone);
+  const dueAt = dueAtsOn(task, [date], ctx.timeZone);
   return occurrence(task, date, byDate.get(date) ?? null, nextAssignee(task, rows), dueAt);
 }
 
@@ -293,11 +315,10 @@ export function expandChore(
   const first = firstDate(task, ctx.timeZone);
   if (!mode || !first || ctx.to < ctx.from) return [];
   const byDate = rowsByDate(task, rows);
-  const dueAt = dueAtOn(task, ctx.timeZone);
-  const result: ChoreOccurrence[] = [];
+  const pending: [PlanDate, TaskOccurrenceRow | null, string | null][] = [];
   for (const [date, row] of byDate) {
     if (isClosed(row) && date >= ctx.from && date <= ctx.to) {
-      result.push(occurrence(task, date, row, null, dueAt));
+      pending.push([date, row, null]);
     }
   }
 
@@ -317,8 +338,15 @@ export function expandChore(
           );
     dates.forEach((date, k) => {
       if (date < ctx.from || isClosed(byDate.get(date))) return;
-      result.push(occurrence(task, date, byDate.get(date) ?? null, turnAt(k), dueAt));
+      pending.push([date, byDate.get(date) ?? null, turnAt(k)]);
     });
   }
-  return result.sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const dueAt = dueAtsOn(
+    task,
+    pending.map(([date]) => date),
+    ctx.timeZone,
+  );
+  return pending
+    .map(([date, row, turn]) => occurrence(task, date, row, turn, dueAt))
+    .sort((a, b) => a.originalDate.localeCompare(b.originalDate));
 }
