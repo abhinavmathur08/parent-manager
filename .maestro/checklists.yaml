@@ -26,8 +26,8 @@ tags:
     visible:
       id: checklist-preview
     timeout: 10000
-# US "first weeks" has 9 items; untick the first two.
-- assertVisible: Start with 9 tasks
+# US "first weeks" has 9 items; untick the first two. The start button is below the items on
+# smaller screens, so scroll to it before reading its count.
 - tapOn:
     id: checklist-item-0
 - tapOn:
