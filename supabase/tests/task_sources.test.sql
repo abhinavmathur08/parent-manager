@@ -33,7 +33,7 @@ insert into public.grocery_lists (id, household_id, week_start) values
   ('aaaaaaaa-4444-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', current_date);
 insert into public.grocery_items (id, household_id, list_id, ingredient_id, dimension, quantity_base, origin) values
   ('aaaaaaaa-5555-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-4444-0000-0000-000000000001', 'ingredient.milk', 'volume', 2000, 'manual'),
-  ('aaaaaaaa-5555-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-4444-0000-0000-000000000001', 'ingredient.eggs', 'count', 6, 'manual');
+  ('aaaaaaaa-5555-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-4444-0000-0000-000000000001', 'ingredient.egg', 'count', 6, 'manual');
 
 -- A parent makes tasks from the plan entry and both list items (FR3-LINK-1).
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
