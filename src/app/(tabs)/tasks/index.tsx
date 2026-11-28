@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/features/auth/session';
 import { householdTimeZone } from '@/features/calendar/agenda';
+import { ChecklistSuggestion } from '@/features/checklists/checklist-suggestion';
 import { useHousehold, type Membership } from '@/features/household/membership';
 import { useEntitlement } from '@/features/subscription/entitlement';
 import { AddTaskButton } from '@/features/tasks/add-task-button';
@@ -49,6 +50,16 @@ function Tasks({ membership }: { membership: Membership }) {
                 },
               ]
             : undefined
+        }
+        suggestion={
+          membership.role === 'parent' ? (
+            <ChecklistSuggestion
+              household={{ id: membership.householdId, region: membership.region }}
+              onOpen={(template) =>
+                router.push({ pathname: '/tasks/checklists', params: { template } })
+              }
+            />
+          ) : null
         }
         footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
       />

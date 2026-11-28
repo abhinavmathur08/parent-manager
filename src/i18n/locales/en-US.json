@@ -2052,6 +2052,10 @@
       "start_other": "Start with {{count}} tasks",
       "failed": "The checklist couldn't be started. Try again."
     },
+    "suggestion": {
+      "message": "Ready-made checklists for where your family is now. Start one to split it between you.",
+      "dismiss": "Not now"
+    },
     "started": "Your checklists",
     "progress": "{{done}} of {{total}} done",
     "screen": {
