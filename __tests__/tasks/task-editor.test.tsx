@@ -24,6 +24,7 @@ jest.mock('expo-crypto', () => ({
 const mockInsert = jest.fn(async (..._args: unknown[]) => ({}));
 jest.mock('@/lib/sync', () => ({
   useSyncWriter: () => ({ insert: mockInsert }),
+  useSyncedRows: () => ({ rows: [], loading: false }),
 }));
 jest.mock('@/features/household/members', () => ({
   fetchMembers: async () => [

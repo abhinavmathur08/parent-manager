@@ -22,6 +22,7 @@ export default function TaskDetailRoute() {
         id: membership.householdId,
         locale: membership.locale,
         timeZone: householdTimeZone(membership.timezone),
+        weekStart: membership.weekStart === 1 ? 1 : 7,
       }}
       userId={auth.status === 'signedIn' ? auth.session.user.id : null}
       isParent={membership.role === 'parent'}

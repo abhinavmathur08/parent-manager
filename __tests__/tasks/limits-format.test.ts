@@ -5,10 +5,13 @@ jest.mock('@/lib/supabase', () => ({ getSupabase: jest.fn() }));
 
 describe('parseTaskLimits (R3-PAY-1)', () => {
   it('reads the server setting, and falls back to the defaults for missing or odd values', () => {
-    expect(parseTaskLimits({ free_chores: 0, upcoming_days: 7, done_history_weeks: 4 })).toEqual({
+    expect(
+      parseTaskLimits({ free_chores: 0, upcoming_days: 7, done_history_weeks: 4, trend_weeks: 8 }),
+    ).toEqual({
       freeChores: 0,
       upcomingDays: 7,
       doneHistoryWeeks: 4,
+      trendWeeks: 8,
     });
     expect(parseTaskLimits({ free_chores: -1, upcoming_days: '7' })).toEqual(DEFAULT_TASK_LIMITS);
     expect(parseTaskLimits(null)).toEqual(DEFAULT_TASK_LIMITS);
