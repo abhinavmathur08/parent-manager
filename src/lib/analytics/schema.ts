@@ -168,6 +168,7 @@ export const ANALYTICS_EVENTS = {
     via: oneOf('chip', 'detail', 'take'),
   },
   task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
+  tasks_from_notes_created: { lines_count: count(30), kept_count: count(30) },
   event_created: {
     kind: code,
     all_day: bool,
