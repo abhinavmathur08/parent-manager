@@ -1479,7 +1479,9 @@
     "starterLibrary": "Starter library",
     "starter": {
       "saveCopy": "Save a copy to edit",
-      "copyFailed": "Couldn't save a copy. Try again."
+      "copyFailed": "Couldn't save a copy. Try again.",
+      "ovenTemp": "{{fahrenheit}}°F",
+      "foodTemp": "{{fahrenheit}}°F ({{celsius}}°C)"
     },
     "delete": {
       "action": "Delete recipe",
@@ -1997,7 +1999,24 @@
       "notes": "Notes",
       "shared": "Share with helpers",
       "sharedHint": "Family members and caregivers see it and can help.",
-      "sharedAlways": "Your tasks are shared with the household."
+      "sharedAlways": "Your tasks are shared with the household.",
+      "repeat": "Repeat",
+      "repeatModes": {
+        "none": "Doesn't repeat",
+        "schedule": "On a schedule",
+        "after_done": "After it's done"
+      },
+      "afterDoneDays": "Days after it's done",
+      "choreCap_one": "Free households can have {{formatted}} repeating chore. This task won't repeat.",
+      "choreCap_other": "Free households can have {{formatted}} repeating chores. This task won't repeat.",
+      "seePremium": "See Premium",
+      "turns": "Take turns",
+      "turnsHint": "Tap members in the order they take turns. Each time it's done, the next one is up.",
+      "turn": "{{position}}. {{name}}",
+      "turnsMore": "Choose at least one more member to take turns.",
+      "turnsPremium": "Take turns with Premium",
+      "editTitle": "Edit task",
+      "editChoreTitle": "Change this and future ones"
     },
     "completed": "Task done",
     "deleted": "Task deleted",
@@ -2010,7 +2029,9 @@
       "reopenTitle": "Reopen {{title}}",
       "assign": "Assign",
       "take": "I'll do it",
-      "delete": "Delete"
+      "delete": "Delete",
+      "skip": "Skip this one",
+      "edit": "Edit"
     },
     "assign": {
       "title": "Who is it for?"
@@ -2033,7 +2054,59 @@
       "created": "Added by {{name}}, {{when}}",
       "changed": "Last changed by {{name}}, {{when}}",
       "completed": "Done by {{name}}, {{when}}",
-      "assignHint": "Opens the list of members to assign it to"
+      "assignHint": "Opens the list of members to assign it to",
+      "turns": "Turns",
+      "choreEnded": "No more to do",
+      "choreHistory": "History",
+      "choreHistoryEmpty": "Nothing done or skipped yet.",
+      "occurrenceDone": "{{date}}: done by {{name}}",
+      "occurrenceSkipped": "{{date}}: skipped by {{name}}"
+    },
+    "skipped": "Skipped this one",
+    "scope": {
+      "delete": {
+        "title": "Delete this chore?",
+        "one": "Just this one",
+        "oneHint": "Skips it. The next one comes up as usual.",
+        "all": "The whole chore",
+        "allHint": "Deletes the chore and its history."
+      },
+      "edit": {
+        "title": "Change this chore",
+        "one": "Just this one",
+        "oneHint": "Choose who does this one, or skip it.",
+        "all": "This and future ones",
+        "allHint": "Changes the chore from now on. What's done and skipped stays."
+      }
+    },
+    "repeat": {
+      "weeklyOn": "{{every}} on {{days}}",
+      "afterDone_one": "{{formatted}} day after it's done",
+      "afterDone_other": "{{formatted}} days after it's done"
+    },
+    "load": {
+      "title": "Who's carrying what",
+      "intro": "How many tasks and chores each of you has, to help you share them out.",
+      "ranges": {
+        "label": "Show",
+        "week": "This week",
+        "trends": "Over time"
+      },
+      "unassigned": "Not assigned to anyone",
+      "open": "Open",
+      "overdue": "Overdue",
+      "doneThisWeek": "Done this week",
+      "doneLastWeek": "Done last week",
+      "trendsIntro_one": "Tasks and chores done each week, over the last {{formatted}} week.",
+      "trendsIntro_other": "Tasks and chores done each week, over the last {{formatted}} weeks.",
+      "weekOf": "Week of {{date}}",
+      "chores": "Chores done most often: {{chores}}",
+      "choreCount_one": "{{title}} ({{formatted}} time)",
+      "choreCount_other": "{{title}} ({{formatted}} times)",
+      "noChores": "No chores done in this time.",
+      "trendsPremium_one": "Premium shows what each of you did each week, over the last {{formatted}} week.",
+      "trendsPremium_other": "Premium shows what each of you did each week, over the last {{formatted}} weeks.",
+      "seeTrends": "See trends with Premium"
     }
   },
   "checklist": {
