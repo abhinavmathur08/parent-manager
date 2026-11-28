@@ -4,8 +4,14 @@
  * device only holds tasks the member can see (T-01.2), so nothing here checks visibility again.
  */
 import { wallTime, zonedInstant } from '@/features/calendar/repeat';
-import { addDays, todayIn, type PlanDate } from '@/features/planner/week';
-import { isChore, type TaskReminder, type TaskRow } from '@/features/tasks/tables';
+import { addDays, todayIn, type PlanDate, type WeekStart } from '@/features/planner/week';
+import { expandChore } from '@/features/tasks/chores';
+import {
+  isChore,
+  type TaskOccurrenceRow,
+  type TaskReminder,
+  type TaskRow,
+} from '@/features/tasks/tables';
 import { dueDate } from '@/features/tasks/view';
 
 import { afterQuietHours } from './event-reminders';
@@ -28,9 +34,8 @@ export const TASKS_TODAY_MINUTE = 8 * 60;
 const DAY_MS = 24 * 60 * 60_000;
 
 /**
- * Something due that may be reminded of: a one-off task, or one occurrence of a chore. The
- * chore engine (T-03) adds its open occurrences through the same shape, with `originalDate`
- * naming the occurrence, so reminders and today's count cover chores without changes here.
+ * Something due that may be reminded of: a one-off task (`oneOffDues`), or one open occurrence
+ * of a chore (`choreDues`), named by its `originalDate`.
  */
 export type TaskDue = {
   task: Pick<TaskRow, 'id' | 'title' | 'template_item_id'>;
@@ -45,8 +50,8 @@ export type TaskDue = {
 };
 
 /**
- * The open one-off tasks with a due. Chores are left to the chore engine's occurrences
- * (T-03), since a chore's own due is only its first.
+ * The open one-off tasks with a due. Chores come from `choreDues`, since a chore's own due is
+ * only its first.
  */
 export function oneOffDues(tasks: readonly TaskRow[], timeZone: string): TaskDue[] {
   const result: TaskDue[] = [];
@@ -62,6 +67,48 @@ export function oneOffDues(tasks: readonly TaskRow[], timeZone: string): TaskDue
       reminder: task.reminder,
       assigneeUserId: task.assignee_user_id,
     });
+  }
+  return result;
+}
+
+/**
+ * The open occurrences of live chores in the next two weeks, from the chore engine (T-03.1), each
+ * with the chore's reminder and its own assignee: the reassigned member, else the rotation's
+ * turn, else the chore's (R3-CHORE-3). Missed ones collapse into the next open one, which may be
+ * overdue; nothing is reminded of in the past.
+ */
+export function choreDues(
+  tasks: readonly TaskRow[],
+  occurrences: readonly TaskOccurrenceRow[],
+  ctx: { timeZone: string; weekStart: WeekStart; now: Date },
+): TaskDue[] {
+  const today = todayIn(ctx.timeZone, ctx.now);
+  const range = {
+    timeZone: ctx.timeZone,
+    weekStart: ctx.weekStart,
+    today,
+    from: today,
+    to: addDays(today, TASK_REMINDER_DAYS_AHEAD),
+  };
+  const rowsByTask = new Map<string, TaskOccurrenceRow[]>();
+  for (const row of occurrences) {
+    if (row.deleted_at) continue;
+    rowsByTask.set(row.task_id, [...(rowsByTask.get(row.task_id) ?? []), row]);
+  }
+  const result: TaskDue[] = [];
+  for (const task of tasks) {
+    if (task.deleted_at || !isChore(task)) continue;
+    for (const occurrence of expandChore(task, rowsByTask.get(task.id) ?? [], range)) {
+      if (occurrence.status !== 'open') continue;
+      result.push({
+        task,
+        originalDate: occurrence.originalDate,
+        date: occurrence.originalDate,
+        dueAt: occurrence.dueAt,
+        reminder: task.reminder,
+        assigneeUserId: occurrence.assigneeUserId,
+      });
+    }
   }
   return result;
 }

@@ -17,6 +17,7 @@ import { onEventDetailsChanged, showEventDetails } from './event-details';
 import { setLocalNotifications, type LocalNotification } from './local-budget';
 import { cachedPrefs, onPrefsChanged } from './prefs';
 import {
+  choreDues,
   oneOffDues,
   TASK_REMINDER_ID_PREFIX,
   taskReminderSchedule,
@@ -117,7 +118,7 @@ export function TaskReminderScheduler({
   const { t, i18n } = useTranslation();
   const timeZone = householdTimeZone(membership.timezone);
   const isParent = membership.role === 'parent';
-  const { tasks, loading } = useTaskRows();
+  const { tasks, occurrences, loading } = useTaskRows();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -141,12 +142,16 @@ export function TaskReminderScheduler({
       const prefs = cachedPrefs(userId);
       const granted = (await readPushPermission()) === 'granted';
       if (cancelled) return;
+      const now = new Date();
       const input = {
-        dues: oneOffDues(tasks, timeZone),
+        dues: [
+          ...oneOffDues(tasks, timeZone),
+          ...choreDues(tasks, occurrences, { timeZone, weekStart: membership.weekStart, now }),
+        ],
         userId,
         isParent,
         timeZone,
-        now: new Date(),
+        now,
         quietStartMinute: prefs.quietStartMinute,
         quietEndMinute: prefs.quietEndMinute,
       };
@@ -172,7 +177,18 @@ export function TaskReminderScheduler({
     return () => {
       cancelled = true;
     };
-  }, [tasks, loading, timeZone, isParent, userId, tick, t, i18n.language]);
+  }, [
+    tasks,
+    occurrences,
+    loading,
+    timeZone,
+    membership.weekStart,
+    isParent,
+    userId,
+    tick,
+    t,
+    i18n.language,
+  ]);
 
   return null;
 }
