@@ -122,7 +122,8 @@
     "list": "List",
     "recipes": "Recipes",
     "household": "Household",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "tasks": "Tasks"
   },
   "busy": {
     "marker": "Busy day: {{reason}}",
@@ -1338,7 +1339,8 @@
       "noList": "No list that week",
       "olderTitle": "Older weeks",
       "olderBody": "Free keeps the current week and the 4 before it. Premium shows every past week, and nothing older is deleted."
-    }
+    },
+    "openRecipes": "Recipes"
   },
   "recipes": {
     "title": "Recipes",
@@ -1927,6 +1929,113 @@
       "openSettings": "Open Settings",
       "preparing": "Preparing the image…",
       "imageFailed": "We couldn't use that image. Try another one."
+    }
+  },
+  "tasks": {
+    "title": "Tasks",
+    "offline": "You're offline. Changes sync when you're back.",
+    "untitled": "Task",
+    "empty": "Nothing to do yet. Tasks you and your partner add show here.",
+    "emptyFiltered": "No tasks here.",
+    "allDone": "Everything is done.",
+    "filters": {
+      "label": "Show tasks for",
+      "mine": "Mine",
+      "everyone": "Everyone"
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "later": "Later",
+      "anytime": "Anytime",
+      "showDone_one": "Show {{count}} done task",
+      "showDone_other": "Show {{count}} done tasks",
+      "hideDone_one": "Hide {{count}} done task",
+      "hideDone_other": "Hide {{count}} done tasks"
+    },
+    "assignee": {
+      "member": "A member"
+    },
+    "row": {
+      "assignee": "For {{name}}",
+      "done": "Done",
+      "separator": " · ",
+      "assigneeYou": "For you",
+      "anyone": "For anyone",
+      "open": "Not done",
+      "repeats": "Repeats"
+    },
+    "due": {
+      "dateTime": "{{date}}, {{time}}"
+    },
+    "add": "Add a task",
+    "editor": {
+      "title": "New task",
+      "save": "Save",
+      "failed": "The task couldn't be saved. Try again.",
+      "titleLabel": "Task",
+      "titleHint": "What needs doing?",
+      "privacyHint": "Your partner and anyone it's shared with can see this. Leave out health details.",
+      "due": "Due",
+      "dues": {
+        "none": "No date",
+        "date": "Date",
+        "time": "Date and time"
+      },
+      "date": "Due date",
+      "hour": "Hour",
+      "minute": "Minute",
+      "assignee": "For",
+      "anyone": "Anyone",
+      "me": "Me",
+      "reminder": "Reminder",
+      "reminders": {
+        "none": "None",
+        "at_time": "At the time",
+        "morning": "{{time}} that day",
+        "day_before": "{{time}} the day before"
+      },
+      "notes": "Notes",
+      "shared": "Share with helpers",
+      "sharedHint": "Family members and caregivers see it and can help.",
+      "sharedAlways": "Your tasks are shared with the household."
+    },
+    "completed": "Task done",
+    "deleted": "Task deleted",
+    "undo": "Undo",
+    "failed": "That change couldn't be saved. Try again.",
+    "actions": {
+      "complete": "Complete",
+      "reopen": "Reopen",
+      "completeTitle": "Complete {{title}}",
+      "reopenTitle": "Reopen {{title}}",
+      "assign": "Assign",
+      "take": "I'll do it",
+      "delete": "Delete"
+    },
+    "assign": {
+      "title": "Who is it for?"
+    },
+    "detail": {
+      "title": "Task",
+      "missing": "This task was deleted, or isn't shared with you.",
+      "you": "You",
+      "formerMember": "A former member",
+      "repeat": "Repeats",
+      "rotation": "Taking turns: {{members}}",
+      "source": "From",
+      "sources": {
+        "plan_entry": "The plan",
+        "grocery_item": "The list",
+        "event": "The calendar",
+        "document": "The vault",
+        "checklist": "A checklist"
+      },
+      "created": "Added by {{name}}, {{when}}",
+      "changed": "Last changed by {{name}}, {{when}}",
+      "completed": "Done by {{name}}, {{when}}",
+      "assignHint": "Opens the list of members to assign it to"
     }
   },
   "checklist": {
