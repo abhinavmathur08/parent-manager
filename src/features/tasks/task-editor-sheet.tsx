@@ -10,12 +10,24 @@ import { Switch } from '@/components/switch';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { wallInstant } from '@/features/calendar/editor';
+import { RepeatPicker } from '@/features/calendar/repeat-picker';
 import type { Member } from '@/features/household/members';
 import { addDays, daysBetween } from '@/features/planner/week';
 import { useTheme } from '@/hooks/use-theme';
+import type { AppLocale } from '@/i18n';
 import { formatNumber, formatTime } from '@/i18n/format';
 
-import { canSaveTask, remindersFor, withDue, type TaskDraft } from './editor';
+import {
+  AFTER_DONE_DAYS,
+  canSaveTask,
+  choreOf,
+  remindersFor,
+  REPEAT_MODES,
+  toggleTurn,
+  withDue,
+  withRepeatMode,
+  type TaskDraft,
+} from './editor';
 import { dayLabel } from './labels';
 import { TASK_LIMITS } from './tables';
 
@@ -34,6 +46,18 @@ export type TaskEditorSheetProps = {
   isPremium: boolean;
   members: readonly Member[];
   saving?: boolean;
+  /**
+   * Whether a Free household already has its most recurring chores (FR3-CHORE-7, D-24), and
+   * how many that is. The server refuses a write past the cap too.
+   */
+  choreCap?: { reached: boolean; limit: number };
+  /**
+   * Opens the Premium sheet (M-05, FR3-PAY-1). Until then a Free household sees a note at the
+   * cap, and rotation is hidden on Free, as "share with helpers" is.
+   */
+  onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
+  /** The sheet's title: "New task" unless editing. */
+  heading?: string;
 };
 
 const EPOCH = '1970-01-01';
@@ -45,10 +69,12 @@ export const REMINDER_MINUTES: Partial<Record<string, number>> = {
 };
 
 /**
- * S-45 task editor (FR3-TASK-2), without repeats (T-03.2): only a title is required, and the
+ * S-45 task editor (FR3-TASK-2): only a title is required, and the
  * title is focused when the sheet opens, so a task takes one tap to open, typing and one tap on
  * Save. The title and notes are the only free text, with a hint to keep health details out
- * (FR3-PRIV-3). Its draft lives with the caller (`useDraftState`).
+ * (FR3-PRIV-3). A parent can set a repeat, on a schedule or N days after it's done
+ * (FR3-CHORE-1), and on Premium an order of members taking turns (FR3-CHORE-4), which then
+ * stands in for the assignee. Its draft lives with the caller (`useDraftState`).
  */
 export function TaskEditorSheet({
   visible,
@@ -64,6 +90,9 @@ export function TaskEditorSheet({
   isPremium,
   members,
   saving = false,
+  choreCap = { reached: false, limit: 0 },
+  onPremium,
+  heading,
 }: TaskEditorSheetProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -73,12 +102,21 @@ export function TaskEditorSheet({
   const assignable = members.filter(
     (m) => m.userId !== userId && (m.role === 'parent' || (isParent && isPremium)),
   );
+  const chore = choreOf(draft);
+  // Only parents set a repeat (D-25). A Free household at its cap can't add another (D-24).
+  const capped = !isPremium && choreCap.reached && chore.mode === 'none';
+  const rotating = chore.mode !== 'none' && chore.rotation.length > 0;
+  // Parents, and helpers on Premium, take turns (FR3-CHORE-4); the viewer first.
+  const turnTakers = [
+    ...members.filter((m) => m.userId === userId),
+    ...members.filter((m) => m.userId !== userId && (m.role === 'parent' || isPremium)),
+  ];
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={t('tasks.editor.title')}
+      title={heading ?? t('tasks.editor.title')}
       variant="form"
       testID="task-editor"
       footer={
@@ -162,33 +200,149 @@ export function TaskEditorSheet({
           ) : null}
         </Group>
 
-        <Group label={t('tasks.editor.assignee')}>
-          <View style={[styles.wrap, gap]}>
-            <Chip
-              label={t('tasks.editor.anyone')}
-              selected={draft.assigneeUserId === null}
-              onPress={() => set({ assigneeUserId: null })}
-              testID="task-assignee-anyone"
-            />
-            {userId ? (
-              <Chip
-                label={t('tasks.editor.me')}
-                selected={draft.assigneeUserId === userId}
-                onPress={() => set({ assigneeUserId: userId })}
-                testID="task-assignee-me"
+        {isParent ? (
+          <Group label={t('tasks.editor.repeat')}>
+            {capped ? (
+              <View style={gap} testID="task-repeat-capped">
+                <Text color="textSecondary">
+                  {t('tasks.editor.choreCap', {
+                    count: choreCap.limit,
+                    formatted: formatNumber(choreCap.limit, locale),
+                  })}
+                </Text>
+                {onPremium ? (
+                  <Button
+                    variant="secondary"
+                    label={t('tasks.editor.seePremium')}
+                    onPress={() => onPremium('recurring_chore')}
+                    testID="task-repeat-premium"
+                  />
+                ) : null}
+              </View>
+            ) : (
+              <>
+                <View style={[styles.wrap, gap]}>
+                  {REPEAT_MODES.map((mode) => (
+                    <Chip
+                      key={mode}
+                      label={t(`tasks.editor.repeatModes.${mode}`)}
+                      selected={chore.mode === mode}
+                      onPress={() => onChange(withRepeatMode(draft, mode))}
+                      testID={`task-repeat-${mode}`}
+                    />
+                  ))}
+                </View>
+                {chore.mode === 'schedule' ? (
+                  <RepeatPicker
+                    repeat={chore.repeat}
+                    date={draft.date}
+                    locale={locale as AppLocale}
+                    onChange={(repeat) =>
+                      repeat.choice === 'none'
+                        ? onChange(withRepeatMode(draft, 'none'))
+                        : set({ repeat })
+                    }
+                    choices={['daily', 'weekly', 'biweekly', 'monthly']}
+                    showLabel={false}
+                    testID="task-repeat-rule"
+                  />
+                ) : null}
+                {chore.mode === 'after_done' ? (
+                  <Stepper
+                    accessibilityLabel={t('tasks.editor.afterDoneDays')}
+                    value={chore.afterDoneDays}
+                    min={AFTER_DONE_DAYS.min}
+                    max={AFTER_DONE_DAYS.max}
+                    onChange={(afterDoneDays) => set({ afterDoneDays })}
+                    formatValue={(n) =>
+                      t('tasks.repeat.afterDone', { count: n, formatted: formatNumber(n, locale) })
+                    }
+                    testID="task-after-done-days"
+                  />
+                ) : null}
+              </>
+            )}
+          </Group>
+        ) : null}
+
+        {isParent && chore.mode !== 'none' && (isPremium || onPremium) ? (
+          <Group label={t('tasks.editor.turns')}>
+            {isPremium ? (
+              <>
+                <Text variant="caption" color="textSecondary">
+                  {t('tasks.editor.turnsHint')}
+                </Text>
+                <View style={[styles.wrap, gap]}>
+                  {turnTakers.map((member, i) => {
+                    const turn = chore.rotation.indexOf(member.userId);
+                    const name =
+                      member.userId === userId
+                        ? t('tasks.editor.me')
+                        : (member.displayName ?? t('tasks.assignee.member'));
+                    return (
+                      <Chip
+                        key={member.userId}
+                        label={
+                          turn >= 0
+                            ? t('tasks.editor.turn', {
+                                position: formatNumber(turn + 1, locale),
+                                name,
+                              })
+                            : name
+                        }
+                        selected={turn >= 0}
+                        onPress={() => set({ rotation: toggleTurn(chore.rotation, member.userId) })}
+                        testID={i === 0 ? 'task-turn-me' : `task-turn-${i - 1}`}
+                      />
+                    );
+                  })}
+                </View>
+                {chore.rotation.length === 1 ? (
+                  <Text variant="caption" color="textSecondary" testID="task-turns-more">
+                    {t('tasks.editor.turnsMore')}
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                label={t('tasks.editor.turnsPremium')}
+                onPress={() => onPremium?.('chore_rotation')}
+                testID="task-turns-premium"
               />
-            ) : null}
-            {assignable.map((member, i) => (
+            )}
+          </Group>
+        ) : null}
+
+        {rotating ? null : (
+          <Group label={t('tasks.editor.assignee')}>
+            <View style={[styles.wrap, gap]}>
               <Chip
-                key={member.userId}
-                label={member.displayName ?? t('tasks.assignee.member')}
-                selected={draft.assigneeUserId === member.userId}
-                onPress={() => set({ assigneeUserId: member.userId })}
-                testID={`task-assignee-${i}`}
+                label={t('tasks.editor.anyone')}
+                selected={draft.assigneeUserId === null}
+                onPress={() => set({ assigneeUserId: null })}
+                testID="task-assignee-anyone"
               />
-            ))}
-          </View>
-        </Group>
+              {userId ? (
+                <Chip
+                  label={t('tasks.editor.me')}
+                  selected={draft.assigneeUserId === userId}
+                  onPress={() => set({ assigneeUserId: userId })}
+                  testID="task-assignee-me"
+                />
+              ) : null}
+              {assignable.map((member, i) => (
+                <Chip
+                  key={member.userId}
+                  label={member.displayName ?? t('tasks.assignee.member')}
+                  selected={draft.assigneeUserId === member.userId}
+                  onPress={() => set({ assigneeUserId: member.userId })}
+                  testID={`task-assignee-${i}`}
+                />
+              ))}
+            </View>
+          </Group>
+        )}
 
         {draft.due !== 'none' ? (
           <Group label={t('tasks.editor.reminder')}>
