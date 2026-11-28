@@ -172,6 +172,8 @@ export const ANALYTICS_EVENTS = {
   checklist_started: { items_count: count(100), items_removed_count: count(100) },
   checklist_suggested: {},
   checklist_completed: { items_count: count(100) },
+  task_template_saved: { items_count: count(200) },
+  task_template_applied: { items_count: count(200) },
   event_created: {
     kind: code,
     all_day: bool,
