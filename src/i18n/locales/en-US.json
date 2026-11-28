@@ -193,6 +193,13 @@
       "label": "Planned meals for {{day}}: {{meals}}",
       "hint": "Opens this day in the plan"
     },
+    "tasks": {
+      "count_one": "{{count}} task due",
+      "count_other": "{{count}} tasks due",
+      "label_one": "{{count}} task due on {{day}}",
+      "label_other": "{{count}} tasks due on {{day}}",
+      "hint": "Opens this day in Tasks"
+    },
     "kinds": {
       "appointment": "Appointment",
       "childcare": "Childcare",
@@ -1936,6 +1943,11 @@
     "empty": "Nothing to do yet. Tasks you and your partner add show here.",
     "emptyFiltered": "No tasks here.",
     "allDone": "Everything is done.",
+    "day": {
+      "chip": "Due: {{day}}",
+      "clear": "Show all tasks",
+      "empty": "Nothing due this day."
+    },
     "filters": {
       "label": "Show tasks for",
       "mine": "Mine",

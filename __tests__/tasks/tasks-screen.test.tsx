@@ -221,3 +221,51 @@ describe('S-44 Tasks (FR3-TASK-1)', () => {
     expect(mockTrack).toHaveBeenCalledWith('task_deleted', { recurring: false, scope: 'all' });
   });
 });
+
+describe('S-44 opened on a day from the Calendar tab (FR3-LINK-7)', () => {
+  it("shows only that day's tasks, and its chip goes back to every task", async () => {
+    mockRows.tasks = [
+      task('Book the car service', { due_date: '2026-11-19' }),
+      task('Call the nursery', { due_at: '2026-11-19T22:30:00Z' }),
+      task('Fix the gate'),
+      task('Return the books', { due_date: '2026-11-20' }),
+    ];
+    const onClearDay = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreen
+          household={household}
+          userId="me"
+          isParent
+          isPremium={false}
+          day="2026-11-19"
+          onClearDay={onClearDay}
+        />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Book the car service')).toBeOnTheScreen();
+    expect(screen.getByText('Call the nursery')).toBeOnTheScreen();
+    expect(screen.queryByText('Fix the gate')).toBeNull();
+    expect(screen.queryByText('Return the books')).toBeNull();
+    const chip = screen.getByTestId('tasks-day');
+    expect(chip).toHaveTextContent('Due: Tomorrow');
+    await fireEvent.press(chip);
+    expect(onClearDay).toHaveBeenCalled();
+  });
+
+  it('says nothing is due on an empty day', async () => {
+    mockRows.tasks = [task('Fix the gate')];
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TasksScreen
+          household={household}
+          userId="me"
+          isParent
+          isPremium={false}
+          day="2026-11-19"
+        />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('tasks-empty')).toHaveTextContent('Nothing due this day.');
+  });
+});

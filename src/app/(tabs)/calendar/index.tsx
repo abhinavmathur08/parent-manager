@@ -39,6 +39,8 @@ function Calendar({ membership }: { membership: Membership }) {
         userId={userId}
         // A day's meals row opens that day in the Plan tab (FR2-CAL-5).
         onOpenMeals={(date) => router.navigate({ pathname: '/plan', params: { date } })}
+        // A day's tasks row opens that day in the Tasks tab (FR3-LINK-7).
+        onOpenTasks={(date) => router.navigate({ pathname: '/tasks', params: { date } })}
         onOpen={(item) =>
           router.push({
             pathname: '/calendar/[id]',

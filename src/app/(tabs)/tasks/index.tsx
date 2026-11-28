@@ -1,9 +1,10 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/features/auth/session';
 import { householdTimeZone } from '@/features/calendar/agenda';
 import { useHousehold, type Membership } from '@/features/household/membership';
+import { isPlanDate } from '@/features/planner/week';
 import { useEntitlement } from '@/features/subscription/entitlement';
 import { AddTaskButton } from '@/features/tasks/add-task-button';
 import { TasksScreen } from '@/features/tasks/tasks-screen';
@@ -20,6 +21,8 @@ function Tasks({ membership }: { membership: Membership }) {
   const auth = useAuth();
   const userId = auth.status === 'signedIn' ? auth.session.user.id : null;
   const { isPremium } = useEntitlement();
+  // The Calendar tab's tasks row opens a day here (FR3-LINK-7).
+  const { date } = useLocalSearchParams<{ date?: string }>();
   const editor = useTaskEditor({
     householdId: membership.householdId,
     locale: membership.locale,
@@ -38,6 +41,8 @@ function Tasks({ membership }: { membership: Membership }) {
         userId={userId}
         isParent={membership.role === 'parent'}
         isPremium={isPremium}
+        day={isPlanDate(date) ? date : null}
+        onClearDay={() => router.setParams({ date: undefined })}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
         footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
       />

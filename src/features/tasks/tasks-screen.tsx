@@ -15,7 +15,7 @@ import { householdTimeZone } from '@/features/calendar/agenda';
 import { useCalendarMembers } from '@/features/calendar/use-members';
 import type { Member } from '@/features/household/members';
 import { useUndoable } from '@/features/planner/use-undoable';
-import { todayIn } from '@/features/planner/week';
+import { todayIn, type PlanDate } from '@/features/planner/week';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
@@ -26,7 +26,7 @@ import { dayLabel, dueLabel, taskTitle } from './labels';
 import { useTaskLimits } from './limits';
 import { isChore, type TaskRow as TaskRowData } from './tables';
 import { TaskRow } from './task-row';
-import { buildTaskView, type TaskFilter, type TaskItem } from './view';
+import { buildTaskView, dueDate, type TaskFilter, type TaskItem } from './view';
 import { useTaskDeleteRequests } from './task-events';
 import { useTaskWrites } from './writes';
 
@@ -35,6 +35,10 @@ export type TasksScreenProps = {
   userId: string | null;
   isParent: boolean;
   isPremium: boolean;
+  /** Shows only the tasks due on this day, opened from the Calendar tab (FR3-LINK-7). */
+  day?: PlanDate | null;
+  /** Clears `day`, back to every task. */
+  onClearDay?: () => void;
   /** Opens task detail (S-46). */
   onOpen?: (taskId: string) => void;
   /** Trailing header actions. */
@@ -70,6 +74,8 @@ export function TasksScreen({
   userId,
   isParent,
   isPremium,
+  day = null,
+  onClearDay,
   onOpen,
   headerActions,
   footer,
@@ -93,7 +99,8 @@ export function TasksScreen({
   const undoable = useUndoable(failed);
 
   // The React Compiler memoizes this.
-  const view = buildTaskView(tasks, { filter, userId, timeZone, now: new Date(now), upcomingDays });
+  const shown = day ? tasks.filter((task) => dueDate(task, timeZone) === day) : tasks;
+  const view = buildTaskView(shown, { filter, userId, timeZone, now: new Date(now), upcomingDays });
 
   useFocusEffect(
     useCallback(() => {
@@ -229,12 +236,26 @@ export function TasksScreen({
               }
             />
           ))}
+          {day ? (
+            <Chip
+              label={t('tasks.day.chip', { day: dayLabel(day, today, locale) })}
+              selected
+              onPress={() => onClearDay?.()}
+              testID="tasks-day"
+            />
+          ) : null}
         </View>
 
         {!loading && view.total === 0 ? (
           <EmptyState
             icon="tasks"
-            message={t(filter.kind === 'everyone' ? 'tasks.empty' : 'tasks.emptyFiltered')}
+            message={t(
+              day
+                ? 'tasks.day.empty'
+                : filter.kind === 'everyone'
+                  ? 'tasks.empty'
+                  : 'tasks.emptyFiltered',
+            )}
             testID="tasks-empty"
           />
         ) : null}
