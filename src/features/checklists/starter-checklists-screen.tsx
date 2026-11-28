@@ -19,7 +19,7 @@ import { useChecklists } from './data';
 import { checklistProgress, checklistTasks } from './progress';
 import { useHouseholdStage } from './stage';
 import { checklistAnchor, suggestedDue } from './start';
-import { templatesForRegion, type StarterTemplate } from './templates';
+import { starterTemplate, templatesForRegion, type StarterTemplate } from './templates';
 import { useStartChecklist } from './use-start-checklist';
 
 export type StarterChecklistsScreenProps = {
@@ -31,6 +31,8 @@ export type StarterChecklistsScreenProps = {
   onStarted: (checklistId: string) => void;
   /** Opens a started checklist (S-48). */
   onOpenChecklist: (checklistId: string) => void;
+  /** Opens straight on this template's preview, as from the Tasks tab's suggestion. */
+  initialTemplateId?: string;
 };
 
 /** The last part of a template ID, for test IDs: `checklist.newborn.first_weeks` is `first_weeks`. */
@@ -48,6 +50,7 @@ export function StarterChecklistsScreen({
   onBack,
   onStarted,
   onOpenChecklist,
+  initialTemplateId,
 }: StarterChecklistsScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -55,7 +58,9 @@ export function StarterChecklistsScreen({
   const start = useStartChecklist();
   const { checklists } = useChecklists();
   const { tasks } = useTaskRows();
-  const [previewing, setPreviewing] = useState<StarterTemplate | null>(null);
+  const [previewing, setPreviewing] = useState<StarterTemplate | null>(() =>
+    initialTemplateId ? (starterTemplate(initialTemplateId, household.region) ?? null) : null,
+  );
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
