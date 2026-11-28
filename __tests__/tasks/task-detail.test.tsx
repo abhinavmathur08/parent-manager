@@ -84,7 +84,7 @@ describe('S-46 task detail (FR3-TASK-7)', () => {
     expect(await screen.findByTestId('task-detail-assignee')).toHaveTextContent(/Sam/);
     expect(screen.getByTestId('task-detail-reminder')).toHaveTextContent(/9:00 AM that day/);
     expect(screen.getByTestId('task-detail-notes')).toHaveTextContent('Photos first');
-    expect(screen.getByTestId('task-detail-source')).toHaveTextContent(/The calendar/);
+    expect(screen.getByTestId('task-detail-source')).toHaveTextContent(/From the calendar/);
     expect(screen.getByTestId('task-detail-history')).toHaveTextContent(
       /Added by You.*Last changed by Sam/,
     );
@@ -136,5 +136,51 @@ describe('S-46 task detail (FR3-TASK-7)', () => {
     mockRows = { tasks: [] };
     await show();
     expect(screen.getByTestId('task-missing-state')).toBeOnTheScreen();
+  });
+});
+
+describe('S-46 source chip (FR3-LINK-5, R3-LINK-1)', () => {
+  const fromItem = task({ source_kind: 'source.grocery_item', source_id: 'milk' });
+  const item = { id: 'milk', household_id: 'hh', version: 1, created_at: null, updated_at: null };
+  const showWith = (onOpenSource: jest.Mock) =>
+    render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TaskDetailScreen
+          taskId="t1"
+          household={{ id: 'hh', locale: 'en-US', timeZone: 'America/New_York' }}
+          userId="me"
+          isParent
+          isPremium={false}
+          onBack={onBack}
+          onOpenSource={onOpenSource}
+        />
+      </SafeAreaProvider>,
+    );
+
+  it('shows "From the list" and opens the item', async () => {
+    mockRows = { tasks: [fromItem], grocery_items: [{ ...item, deleted_at: null }] };
+    const onOpenSource = jest.fn();
+    await showWith(onOpenSource);
+    const chip = screen.getByTestId('task-detail-source');
+    expect(chip).toHaveTextContent(/From the list/);
+    await fireEvent.press(chip);
+    expect(onOpenSource).toHaveBeenCalledWith(
+      'source.grocery_item',
+      expect.objectContaining({ id: 'milk' }),
+    );
+  });
+
+  it('says a deleted source is no longer available, and the task stays', async () => {
+    mockRows = {
+      tasks: [fromItem],
+      grocery_items: [{ ...item, deleted_at: '2026-11-18T00:00:00Z' }],
+    };
+    const onOpenSource = jest.fn();
+    await showWith(onOpenSource);
+    const chip = screen.getByTestId('task-detail-source');
+    expect(chip).toHaveTextContent(/From the list, no longer available/);
+    await fireEvent.press(chip);
+    expect(onOpenSource).not.toHaveBeenCalled();
+    expect(screen.getByTestId('task-detail-toggle')).toBeOnTheScreen();
   });
 });

@@ -355,6 +355,38 @@ describe('S-15 item detail (FR-LIST-7, FR-LIST-12)', () => {
     expect(screen.getByTestId('item-source-1')).toHaveTextContent(/Wednesday, Dinner: Lentil soup/);
   });
 
+  it('makes a task from the item, titled with its display line and linked to it (FR3-LINK-2)', async () => {
+    withMilk();
+    const onMakeTask = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ListScreen household={household} onMakeTask={onMakeTask} />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('list-item-dairy-0-details'));
+    await fireEvent.press(screen.getByTestId('item-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith({
+      title: '3 cups milk',
+      date: null,
+      source: { kind: 'source.grocery_item', id: 'milk' },
+    });
+    // Making a task never checks the item off (FR3-LINK-6).
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("opens a task's source item from its ID (FR3-LINK-5)", async () => {
+    withMilk();
+    const onItemFocused = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ListScreen household={household} focusItemId="milk" onItemFocused={onItemFocused} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByTestId('item-sheet')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('item-sheet-scrim'));
+    expect(onItemFocused).toHaveBeenCalled();
+  });
+
   it('saves a new quantity as a user-modified item', async () => {
     withMilk();
     await openMilk();

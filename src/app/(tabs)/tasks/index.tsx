@@ -39,7 +39,7 @@ function Tasks({ membership }: { membership: Membership }) {
         isParent={membership.role === 'parent'}
         isPremium={isPremium}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
-        footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
+        footer={<AddTaskButton label={t('tasks.add')} onPress={() => editor.open()} />}
       />
       {editor.sheet}
     </>

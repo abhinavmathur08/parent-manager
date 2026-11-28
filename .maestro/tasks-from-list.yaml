@@ -1,0 +1,101 @@
+# X-01 (FR3-LINK-1, FR3-LINK-2, FR3-LINK-5, FR3-LINK-6): "make a task" on a list item opens the
+# task editor prefilled with the item's line, and saving is one more tap. The task shows
+# "From the list" on task detail and opens the item; completing it leaves the item unchecked.
+# Needs the local stack; see the Testing section of README.md.
+appId: ${APP_ID || 'com.myparentmanager'}
+tags:
+  - backend
+---
+- runFlow: subflows/create-household.yaml
+- tapOn:
+    id: tab-list
+- extendedWaitUntil:
+    visible:
+      id: list-empty-add
+    timeout: 15000
+- tapOn:
+    id: list-empty-add
+- extendedWaitUntil:
+    visible:
+      id: add-item-search
+    timeout: 10000
+- tapOn:
+    id: add-item-search
+- inputText: diap
+- hideKeyboard
+- tapOn:
+    id: add-item-suggestion-0
+- tapOn:
+    id: add-item-done
+- extendedWaitUntil:
+    visible:
+      id: list-item-baby-0
+    timeout: 10000
+# Item detail (S-15): make a task, then save it as prefilled.
+- tapOn:
+    id: list-item-baby-0-details
+- extendedWaitUntil:
+    visible:
+      id: item-sheet
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: item-make-task
+    centerElement: true
+- tapOn:
+    id: item-make-task
+- extendedWaitUntil:
+    visible:
+      id: task-title
+    timeout: 10000
+- assertVisible:
+    id: task-title
+    text: .*diaper.*
+- hideKeyboard
+- tapOn:
+    id: task-save
+- extendedWaitUntil:
+    notVisible:
+      id: task-title
+    timeout: 10000
+# The task, with its source on task detail (S-46).
+- tapOn:
+    id: tab-tasks
+- extendedWaitUntil:
+    visible:
+      id: tasks-anytime-0
+    timeout: 10000
+- tapOn:
+    id: tasks-anytime-0-check
+- extendedWaitUntil:
+    visible:
+      id: tasks-all-done
+    timeout: 10000
+- tapOn:
+    id: tasks-done-toggle
+- tapOn:
+    id: tasks-done-0
+- extendedWaitUntil:
+    visible:
+      id: task-detail-source
+    timeout: 10000
+- assertVisible:
+    id: task-detail-source
+    text: .*From the list.*
+- tapOn:
+    id: task-detail-source
+# The chip opens the item, which completing the task didn't check off.
+- extendedWaitUntil:
+    visible:
+      id: item-sheet
+    timeout: 10000
+- tapOn:
+    id: item-sheet-scrim
+- extendedWaitUntil:
+    notVisible:
+      id: item-sheet
+    timeout: 10000
+- assertVisible:
+    id: list-item-baby-0
+    checked: false
+- runFlow: subflows/sign-out.yaml

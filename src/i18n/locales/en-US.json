@@ -1936,6 +1936,19 @@
     "empty": "Nothing to do yet. Tasks you and your partner add show here.",
     "emptyFiltered": "No tasks here.",
     "allDone": "Everything is done.",
+    "makeTask": "Make a task",
+    "prefill": {
+      "item": "{{amount}} {{name}}"
+    },
+    "source": {
+      "plan_entry": "From the plan",
+      "grocery_item": "From the list",
+      "event": "From the calendar",
+      "document": "From the vault",
+      "checklist": "From a checklist",
+      "gone": "{{source}}, no longer available",
+      "openHint": "Opens where this task came from"
+    },
     "filters": {
       "label": "Show tasks for",
       "mine": "Mine",

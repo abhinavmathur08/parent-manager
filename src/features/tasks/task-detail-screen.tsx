@@ -13,14 +13,17 @@ import { useCalendarMembers } from '@/features/calendar/use-members';
 import { todayIn } from '@/features/planner/week';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatList, formatTime } from '@/i18n/format';
+import type { SyncRow } from '@/lib/sync/types';
 
 import { AssignSheet } from './assign-sheet';
 import { useTaskRows } from './data';
 import { dueLabel, taskTitle } from './labels';
-import { isChore } from './tables';
+import { sourceLabelKey } from './sources';
+import { isChore, type TaskSourceKind } from './tables';
 import { REMINDER_MINUTES } from './task-editor-sheet';
 import { requestTaskDelete } from './task-events';
 import { dueDate } from './view';
+import { useTaskSource, type TaskSourceView } from './use-task-source';
 import { useTaskWrites } from './writes';
 
 export type TaskDetailScreenProps = {
@@ -30,6 +33,8 @@ export type TaskDetailScreenProps = {
   isParent: boolean;
   isPremium: boolean;
   onBack: () => void;
+  /** Opens the task's source from its chip (FR3-LINK-5), given its kind and local row. */
+  onOpenSource?: (kind: TaskSourceKind, row: SyncRow) => void;
 };
 
 /**
@@ -44,6 +49,7 @@ export function TaskDetailScreen({
   isParent,
   isPremium,
   onBack,
+  onOpenSource,
 }: TaskDetailScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -55,6 +61,7 @@ export function TaskDetailScreen({
   const [error, setError] = useState(false);
   const failed = () => setError(true);
   const task = tasks.find((row) => row.id === taskId);
+  const source = useTaskSource(task, isParent);
 
   if (!task) {
     return (
@@ -151,11 +158,11 @@ export function TaskDetailScreen({
               testID="task-detail-repeat"
             />
           ) : null}
-          {task.source_kind ? (
-            <ListRow
-              title={t('tasks.detail.source')}
-              variant="value"
-              value={t(`tasks.detail.sources.${task.source_kind.slice('source.'.length)}`)}
+          {task.source_kind && source ? (
+            <SourceRow
+              kind={task.source_kind}
+              source={source}
+              onOpen={onOpenSource}
               testID="task-detail-source"
             />
           ) : null}
@@ -238,5 +245,37 @@ export function TaskDetailScreen({
         testID="task-detail-failed"
       />
     </View>
+  );
+}
+
+/**
+ * The task's source (FR3-LINK-5): its kind, such as "From the list", which opens it. A deleted
+ * source says it's no longer available, and one the member can't see shows only its kind, with
+ * no title, and opens nothing (R3-ACC-2).
+ */
+function SourceRow({
+  kind,
+  source,
+  onOpen,
+  testID,
+}: {
+  kind: TaskSourceKind;
+  source: TaskSourceView;
+  onOpen?: (kind: TaskSourceKind, row: SyncRow) => void;
+  testID: string;
+}) {
+  const { t } = useTranslation();
+  const label = t(sourceLabelKey(kind));
+  const { row } = source;
+  const open = row && onOpen ? () => onOpen(kind, row) : undefined;
+  return (
+    <ListRow
+      title={t('tasks.detail.source')}
+      variant="value"
+      value={source.state === 'gone' ? t('tasks.source.gone', { source: label }) : label}
+      accessibilityHint={open ? t('tasks.source.openHint') : undefined}
+      onPress={open}
+      testID={testID}
+    />
   );
 }
