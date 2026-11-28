@@ -2036,6 +2036,23 @@
       "changed": "Last changed by {{name}}, {{when}}",
       "completed": "Done by {{name}}, {{when}}",
       "assignHint": "Opens the list of members to assign it to"
+    },
+    "skipped": "Skipped this one",
+    "scope": {
+      "delete": {
+        "title": "Delete this chore?",
+        "one": "Just this one",
+        "oneHint": "Skips it. The next one comes up as usual.",
+        "all": "The whole chore",
+        "allHint": "Deletes the chore and its history."
+      },
+      "edit": {
+        "title": "Change this chore",
+        "one": "Just this one",
+        "oneHint": "Choose who does this one, or skip it.",
+        "all": "This and future ones",
+        "allHint": "Changes the chore from now on. What's done and skipped stays."
+      }
     }
   },
   "checklist": {

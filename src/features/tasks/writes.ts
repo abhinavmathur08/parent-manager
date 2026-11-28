@@ -3,8 +3,9 @@ import { useCallback } from 'react';
 import { track } from '@/lib/analytics';
 import { useSyncWriter } from '@/lib/sync';
 
+import type { ChoreOccurrence } from './chores';
 import type { AssigneeRole } from './editor';
-import { isChore, TASKS, type TaskRow } from './tables';
+import { isChore, TASK_OCCURRENCES, TASKS, type TaskRow } from './tables';
 
 /** `task_*` events' `source`: `manual`, or the source kind's fixed half (`source.event` is `event`). */
 export function sourceCode(task: Pick<TaskRow, 'source_kind'>) {
@@ -64,5 +65,86 @@ export function useTaskWrites(userId: string | null) {
     [writer],
   );
 
-  return { complete, reopen, assign, remove };
+  /**
+   * One occurrence of a chore (FR3-CHORE-3, FR3-CHORE-4). Its row is written the first time it's
+   * touched, under the ID every device gives it, with the assignee it had then, so a rotation's
+   * turn is kept (R3-CHORE-2, R3-CHORE-3). Clients never delete one: undoing sets it back.
+   */
+  const touch = useCallback(
+    async (occurrence: ChoreOccurrence, values: Record<string, boolean | string | null>) => {
+      if (occurrence.row) {
+        await writer.update(TASK_OCCURRENCES.name, occurrence.id, values);
+        return;
+      }
+      await writer.insert(TASK_OCCURRENCES.name, occurrence.id, {
+        task_id: occurrence.taskId,
+        original_date: occurrence.originalDate,
+        assignee_user_id: occurrence.assigneeUserId,
+        skipped: false,
+        done: false,
+        ...values,
+      });
+    },
+    [writer],
+  );
+
+  const completeOccurrence = useCallback(
+    async (task: TaskRow, occurrence: ChoreOccurrence, wasOverdue: boolean) => {
+      await touch(occurrence, { done: true, skipped: false });
+      track('task_completed', {
+        source: sourceCode(task),
+        was_overdue: wasOverdue,
+        by_assignee: occurrence.assigneeUserId !== null && occurrence.assigneeUserId === userId,
+        recurring: true,
+      });
+    },
+    [touch, userId],
+  );
+
+  /** Undoes a completion or a skip; the row exists by then. */
+  const reopenOccurrence = useCallback(
+    async (occurrenceId: string, wasSkip = false) => {
+      await writer.update(
+        TASK_OCCURRENCES.name,
+        occurrenceId,
+        wasSkip ? { skipped: false } : { done: false },
+      );
+      if (!wasSkip) track('task_reopened', { recurring: true });
+    },
+    [writer],
+  );
+
+  /** "This occurrence" of a chore's delete (FR3-TASK-8): the next one comes up. */
+  const skipOccurrence = useCallback(
+    async (occurrence: ChoreOccurrence) => {
+      await touch(occurrence, { skipped: true });
+      track('task_deleted', { recurring: true, scope: 'one' });
+    },
+    [touch],
+  );
+
+  /** Reassigning one occurrence changes only that one (FR3-CHORE-4). */
+  const assignOccurrence = useCallback(
+    async (
+      occurrence: ChoreOccurrence,
+      assigneeUserId: string | null,
+      role: AssigneeRole,
+      via: 'chip' | 'detail' | 'take',
+    ) => {
+      await touch(occurrence, { assignee_user_id: assigneeUserId });
+      track('task_assigned', { assignee_role: role, via });
+    },
+    [touch],
+  );
+
+  return {
+    complete,
+    reopen,
+    assign,
+    remove,
+    completeOccurrence,
+    reopenOccurrence,
+    skipOccurrence,
+    assignOccurrence,
+  };
 }

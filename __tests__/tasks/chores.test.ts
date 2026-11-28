@@ -47,6 +47,8 @@ const row = (date: string, over: Partial<TaskOccurrenceRow> = {}): TaskOccurrenc
   original_date: date,
   assignee_user_id: null,
   skipped: false,
+  skipped_at: null,
+  skipped_by: null,
   done: false,
   done_at: null,
   done_by: null,
@@ -169,7 +171,7 @@ describe('nextOpenOccurrence after it’s done (FR3-CHORE-1)', () => {
   });
 
   it('counts a skip from when it was skipped, and a write not yet synced from today', () => {
-    const skipped = row('2026-11-02', { skipped: true, updated_at: '2026-11-05T15:00:00Z' });
+    const skipped = row('2026-11-02', { skipped: true, skipped_at: '2026-11-05T15:00:00Z' });
     expect(nextOpenOccurrence(everyThree, [skipped], ctx)?.originalDate).toBe('2026-11-08');
     const pending = row('2026-11-02', { done: true });
     expect(nextOpenOccurrence(everyThree, [pending], ctx)?.originalDate).toBe('2026-11-21');

@@ -10,7 +10,7 @@
  * - **On a schedule:** the calendar's repeat rule (`parseRepeat`), expanded by the calendar's
  *   `expandOccurrences` from the chore's first due date, so count, until and "every 2 weeks"
  *   behave as for events.
- * - **After it's done:** every N days from the last completion. Only the next occurrence is
+ * - **After it's done:** every N days from the last completion or skip. Only the next occurrence is
  *   known; later ones are projected as if each were done on its day.
  *
  * A timed chore keeps its wall time in the household's timezone across daylight-saving changes.
@@ -197,7 +197,7 @@ function afterDoneNext(
   if (last === null) return first;
   const row = byDate.get(last)!;
   // When it was done, or skipped; a write not yet back from the server counts as today.
-  const at = row.done ? row.done_at : row.updated_at;
+  const at = row.done ? row.done_at : (row.skipped_at ?? row.updated_at);
   const closedOn = at ? wallTime(Date.parse(at), timeZone).date : today;
   const next = addDays(closedOn, task.after_done_days ?? 1);
   // Never on or before the occurrence just closed, even if it was done early.
