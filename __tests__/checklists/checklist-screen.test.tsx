@@ -9,6 +9,12 @@ jest.mock('@/lib/sync', () => ({
   useSyncedRows: (table: string) => ({ rows: mockRows[table] ?? [], loading: false }),
   useSyncWriter: () => ({ update: mockUpdate }),
 }));
+const mockSave = jest.fn(async (..._args: unknown[]) => 'tpl');
+jest.mock('@/features/checklists/saved-templates', () => ({
+  ...jest.requireActual('@/features/checklists/saved-templates'),
+  fetchSavedTemplates: async () => [],
+  saveTemplate: (...a: unknown[]) => mockSave(...a),
+}));
 const mockTrack = jest.fn();
 jest.mock('@/lib/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
 
@@ -44,13 +50,17 @@ const task = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const onOpenTask = jest.fn();
-const show = () =>
+const onPremium = jest.fn();
+const show = (isPremium = false) =>
   render(
     <SafeAreaProvider initialMetrics={metrics}>
       <ChecklistScreen
         checklistId="c1"
-        household={{ locale: 'en-US', timeZone: 'America/New_York' }}
+        household={{ id: 'hh', locale: 'en-US', timeZone: 'America/New_York' }}
         userId="me"
+        isParent
+        isPremium={isPremium}
+        onPremiumRequired={onPremium}
         onBack={jest.fn()}
         onOpenTask={onOpenTask}
       />
@@ -79,6 +89,8 @@ beforeEach(() => {
   mockUpdate.mockClear();
   mockTrack.mockClear();
   onOpenTask.mockClear();
+  onPremium.mockClear();
+  mockSave.mockClear();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -99,6 +111,26 @@ describe('S-48 checklist (FR3-CHK-6)', () => {
     await fireEvent.press(screen.getByTestId('checklist-anytime-0-check'));
     expect(mockUpdate).toHaveBeenCalledWith('tasks', 't2', { done: true });
     expect(mockTrack).toHaveBeenCalledWith('checklist_completed', { items_count: 2 });
+  });
+
+  it('opens the Premium sheet to save as a template on Free (FR3-CHK-7)', async () => {
+    await show(false);
+    await fireEvent.press(screen.getByTestId('checklist-save-template'));
+    expect(onPremium).toHaveBeenCalled();
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it('saves the checklist as a template on Premium, with offsets', async () => {
+    await show(true);
+    await fireEvent.press(screen.getByTestId('checklist-save-template'));
+    expect(screen.getByTestId('save-template-name').props.value).toBe('First weeks');
+    await fireEvent.press(screen.getByTestId('save-template-item-1'));
+    await fireEvent.press(screen.getByTestId('save-template-save'));
+    expect(mockSave).toHaveBeenCalledWith('hh', 'First weeks', [
+      expect.objectContaining({ position: 0, due_offset_days: 0 }),
+      expect.objectContaining({ position: 1, due_offset_days: null }),
+    ]);
+    expect(mockTrack).toHaveBeenCalledWith('task_template_saved', { items_count: 2 });
   });
 
   it('says when the checklist is gone', async () => {

@@ -2058,6 +2058,22 @@
     },
     "started": "Your checklists",
     "savedTitle": "Your template",
+    "save": {
+      "open": "Save as template",
+      "title": "Save as a template",
+      "name": "Template name",
+      "hint": "Titles and dates relative to the first one are saved. Your partner can use it too.",
+      "save_one": "Save {{count}} task",
+      "save_other": "Save {{count}} tasks",
+      "saved": "Template saved",
+      "failed": "The template couldn't be saved. Check your connection and try again."
+    },
+    "saved": {
+      "title": "Your templates",
+      "premium": "Save your own templates",
+      "premiumHint": "Premium",
+      "fromTasks": "Save tasks as a template"
+    },
     "progress": "{{done}} of {{total}} done",
     "screen": {
       "title": "Checklist",

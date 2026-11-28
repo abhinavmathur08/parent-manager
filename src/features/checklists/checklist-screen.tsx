@@ -18,11 +18,18 @@ import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
 
 import { useChecklists } from './data';
+import { SaveTemplateSheet } from './save-template-sheet';
+import { useSavedTemplates } from './use-saved-templates';
 import { checklistProgress, checklistTasks, checklistTitle } from './progress';
 
 export type ChecklistScreenProps = {
   checklistId: string;
-  household: { locale: string; timeZone: string };
+  household: { id: string; locale: string; timeZone: string };
+  /** Saving as a template is for Premium parents (T12, FR3-CHK-7). */
+  isParent: boolean;
+  isPremium: boolean;
+  /** Opens the Premium sheet for a free household (M-05 sets its trigger). */
+  onPremiumRequired: () => void;
   userId: string | null;
   onBack: () => void;
   /** Opens task detail (S-46). */
@@ -38,6 +45,9 @@ export function ChecklistScreen({
   checklistId,
   household,
   userId,
+  isParent,
+  isPremium,
+  onPremiumRequired,
   onBack,
   onOpenTask,
 }: ChecklistScreenProps) {
@@ -49,6 +59,10 @@ export function ChecklistScreen({
   const { upcomingDays } = useTaskLimits();
   const writes = useTaskWrites(userId);
   const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const { templates } = useSavedTemplates(household.id, isPremium);
+  const savedNames = new Map(templates.map((template) => [template.id, template.name]));
   const checklist = checklists.find((row) => row.id === checklistId);
 
   if (!checklist) {
@@ -125,7 +139,22 @@ export function ChecklistScreen({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen title={checklistTitle(checklist, t)} onBack={onBack} testID="checklist-screen">
+      <Screen
+        title={checklistTitle(checklist, t, savedNames)}
+        onBack={onBack}
+        actions={
+          isParent && items.length
+            ? [
+                {
+                  label: t('checklists.save.open'),
+                  onPress: () => (isPremium ? setSaving(true) : onPremiumRequired()),
+                  testID: 'checklist-save-template',
+                },
+              ]
+            : undefined
+        }
+        testID="checklist-screen"
+      >
         <View style={{ gap: theme.space[4] }}>
           <ProgressBar
             value={progress.done}
@@ -157,6 +186,28 @@ export function ChecklistScreen({
           {group('done', t('checklists.screen.done'), view.done)}
         </View>
       </Screen>
+      <SaveTemplateSheet
+        visible={saving}
+        householdId={household.id}
+        timeZone={timeZone}
+        tasks={items}
+        initialName={checklistTitle(checklist, t, savedNames)}
+        onClose={() => setSaving(false)}
+        onSaved={() => {
+          setSaving(false);
+          setSaved(true);
+        }}
+        onPremiumRequired={() => {
+          setSaving(false);
+          onPremiumRequired();
+        }}
+      />
+      <Toast
+        visible={saved}
+        message={t('checklists.save.saved')}
+        onDismiss={() => setSaved(false)}
+        testID="checklist-template-saved"
+      />
       <Toast
         visible={failed}
         message={t('tasks.failed')}
