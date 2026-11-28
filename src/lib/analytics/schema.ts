@@ -168,7 +168,14 @@ export const ANALYTICS_EVENTS = {
     via: oneOf('chip', 'detail', 'take'),
   },
   task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
+  // Spec-phase3 section 3.2.
+  chore_created: { mode: oneOf('schedule', 'after_done'), rotation_count: count(12) },
+  chore_occurrence_skipped: {},
+  chore_occurrence_reassigned: {},
+  // Spec-phase3 section 3.4.
   tasks_from_notes_created: { lines_count: count(30), kept_count: count(30) },
+  // Spec-phase3 section 3.6.
+  load_view_viewed: { range: oneOf('week', 'trends') },
   event_created: {
     kind: code,
     all_day: bool,

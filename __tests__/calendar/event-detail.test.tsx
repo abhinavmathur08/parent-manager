@@ -281,7 +281,14 @@ describe('tasks from an event (X-02, FR3-LINK-1 to FR3-LINK-3)', () => {
       title: 'Prepare for Pediatrician',
       date: '2026-11-23',
       source: { kind: 'source.event', id: 'e1' },
+      privateSource: false,
     });
+  });
+
+  it("marks a private event's prefill, so sharing the task warns first", async () => {
+    const { onMakeTask } = await showWith({ shared: false });
+    await fireEvent.press(screen.getByTestId('event-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith(expect.objectContaining({ privateSource: true }));
   });
 
   it('offers tasks from notes with the day the event falls on, and only when it has notes', async () => {

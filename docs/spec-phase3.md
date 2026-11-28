@@ -217,6 +217,8 @@ This is the vision's "anything to tasks" link for the modules that exist by Phas
   | Event        | The prepare-for message with the event title | The day before the event               |
   | Document     | A generic renew-a-document message, no title | 30 days before the expiry date, if set |
 
+  Decided reading (2026-11-28): the event prefill keeps the event's title. If the source event isn't shared with helpers, turning on "share with helpers" in the editor shows a one-line note that the title came from a private event, so the parent can edit it first.
+
 - **FR3-LINK-3:** **From preparation notes:** event detail offers "make tasks from notes" when the notes have text. A sheet (S-50) lists each non-empty line as a ticked row; the parent unticks any and saves, and each kept line becomes a task due the day before the event, linked to it. Nothing is parsed beyond splitting lines.
 - **FR3-LINK-4:** A task made from a document never copies the document's title or category into the task, since tasks sit outside the vault lock (security finding SR2-L4). Opening its source goes through the vault lock.
 - **FR3-LINK-5:** Task detail shows the source as a chip ("from the plan", "from the list", "from the calendar", "from the vault", "from a checklist") that opens it, subject to R3-ACC-2. If the source is deleted, the chip says it's no longer available and the task stays.

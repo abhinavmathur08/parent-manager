@@ -367,6 +367,8 @@ export function EventDetailScreen({
                     title: t('tasks.prefill.event', { title: event.title }),
                     date: prepDate(occurrenceDay(occurrence, timeZone)),
                     source: { kind: 'source.event', id: event.id },
+                    // Helpers can't see a private event's title (R3-ACC-2).
+                    privateSource: !event.shared,
                   })
                 }
                 testID="event-make-task"

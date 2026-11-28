@@ -24,6 +24,7 @@ jest.mock('expo-crypto', () => ({
 const mockInsert = jest.fn(async (..._args: unknown[]) => ({}));
 jest.mock('@/lib/sync', () => ({
   useSyncWriter: () => ({ insert: mockInsert }),
+  useSyncedRows: () => ({ rows: [], loading: false }),
 }));
 jest.mock('@/features/household/members', () => ({
   fetchMembers: async () => [
@@ -173,5 +174,61 @@ describe('S-45 task editor (FR3-TASK-2)', () => {
     const second = await show();
     expect(screen.getByTestId('task-title').props.value).toBe('Half typed');
     await second.unmount();
+  });
+});
+
+describe('S-45 made from a private event (FR3-LINK-2, R3-ACC-2)', () => {
+  function FromEvent({ privateSource }: { privateSource: boolean }) {
+    const editor = useTaskEditor({
+      householdId: 'hh',
+      locale: 'en-US',
+      timeZone: 'America/New_York',
+      userId: 'me',
+      isParent: true,
+      draftKey: 'tasks:test:from-event',
+    });
+    return (
+      <>
+        <Pressable
+          onPress={() =>
+            editor.open({
+              title: 'Prepare for Pediatrician',
+              date: '2026-11-23',
+              source: { kind: 'source.event', id: 'e1' },
+              privateSource,
+            })
+          }
+          testID="open"
+        >
+          <Text>open</Text>
+        </Pressable>
+        {editor.sheet}
+      </>
+    );
+  }
+  const showFrom = async (privateSource: boolean) => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FromEvent privateSource={privateSource} />
+      </SafeAreaProvider>,
+    );
+    await act(async () => undefined);
+    await fireEvent.press(screen.getByTestId('open'));
+  };
+
+  it('warns once the parent shares a task titled from a private event', async () => {
+    mockPremium = true;
+    await showFrom(true);
+    expect(screen.getByTestId('task-title').props.value).toBe('Prepare for Pediatrician');
+    expect(screen.queryByTestId('task-private-source')).toBeNull();
+    await fireEvent.press(screen.getByTestId('task-shared'));
+    expect(screen.getByTestId('task-private-source')).toHaveTextContent(/private event/);
+  });
+
+  it("doesn't warn for an event already shared with helpers", async () => {
+    mockPremium = true;
+    await showFrom(false);
+    await fireEvent.press(screen.getByTestId('task-shared'));
+    expect(screen.queryByTestId('task-private-source')).toBeNull();
   });
 });
