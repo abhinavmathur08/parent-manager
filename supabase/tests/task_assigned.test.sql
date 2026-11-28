@@ -112,7 +112,7 @@ select is((select count(*)::int from public.claim_pushes()), 0, 'and isn''t push
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 insert into public.tasks (id, household_id, title, due_date, repeat, rotation_user_ids, assignee_user_id) values
   ('aaaaaaaa-7777-0000-0000-000000000006', '00000000-0000-0000-0000-00000000000a', 'Bins',
-   '2026-12-01', '{"freq": "weekly"}',
+   '2026-12-01', '{"freq": "daily"}',
    array['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000003']::uuid[],
    'aaaaaaaa-0000-0000-0000-000000000001');
 -- The turn passes from P1 to C.
