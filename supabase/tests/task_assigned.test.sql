@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(13);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -109,19 +109,28 @@ select is((select count(*)::int from public.claim_pushes()), 0, 'and isn''t push
 -- ---------------------------------------------------------------------------
 -- Rotations and occurrences
 -- ---------------------------------------------------------------------------
+-- A rotating chore starts with the rotation's first member as its assignee (the editor sets it),
+-- and turns are worked out on the device (R3-CHORE-3).
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 insert into public.tasks (id, household_id, title, due_date, repeat, rotation_user_ids, assignee_user_id) values
   ('aaaaaaaa-7777-0000-0000-000000000006', '00000000-0000-0000-0000-00000000000a', 'Bins',
    '2026-12-01', '{"freq": "daily"}',
-   array['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000003']::uuid[],
-   'aaaaaaaa-0000-0000-0000-000000000001');
--- The turn passes from P1 to C.
-update public.tasks set assignee_user_id = 'aaaaaaaa-0000-0000-0000-000000000003'
-where id = 'aaaaaaaa-7777-0000-0000-000000000006';
+   array['aaaaaaaa-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001']::uuid[],
+   'aaaaaaaa-0000-0000-0000-000000000003');
 reset role;
 select is(
   (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
-  0, 'a rotation turn sends nothing');
+  0, 'starting a rotation sends nothing');
+
+-- P1 completes C's turn: the occurrence row is first written done, carrying the turn's member.
+select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.task_occurrences (id, household_id, task_id, original_date, assignee_user_id, done) values
+  ('aaaaaaaa-8888-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a',
+   'aaaaaaaa-7777-0000-0000-000000000006', '2026-12-01', 'aaaaaaaa-0000-0000-0000-000000000003', true);
+reset role;
+select is(
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
+  0, 'completing a turn sends nothing');
 
 -- P1 hands one occurrence to P2: an explicit reassignment.
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');

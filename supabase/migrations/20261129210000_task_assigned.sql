@@ -155,19 +155,11 @@ begin
 end;
 $$;
 
--- Whether `assignee` is simply the next turn of `rotation` after `previous` (D-26): rotation
--- turns don't notify (FR3-NOT-3).
-create function private.is_rotation_turn(rotation uuid[], previous uuid, assignee uuid)
-returns boolean
-language sql
-immutable
-set search_path = ''
-as $$
-  select rotation is not null and previous is not null
-    and array_position(rotation, previous) is not null
-    and rotation[array_position(rotation, previous) % cardinality(rotation) + 1] = assignee
-$$;
-
+-- Rotation turns are worked out on the device (R3-CHORE-3), so they show up here only as:
+-- - a rotating chore's own assignee, which the editor sets to the rotation's first member;
+-- - an occurrence row first written as done or skipped, carrying the turn's member.
+-- Neither notifies. An open occurrence row, or a change of an occurrence's assignee, is always an
+-- explicit reassignment (or "I'll do it", which is the caller's own) and does.
 create function private.notify_task_assigned()
 returns trigger
 language plpgsql
@@ -178,7 +170,6 @@ declare
   actor uuid := (select auth.uid());
   previous uuid;
   task_id uuid;
-  rotation uuid[];
 begin
   if tg_op = 'UPDATE' then
     previous := old.assignee_user_id;
@@ -191,20 +182,19 @@ begin
   end if;
 
   if tg_table_name = 'tasks' then
+    if new.rotation_user_ids is not null then
+      return null;
+    end if;
     task_id := new.id;
-    rotation := new.rotation_user_ids;
   else
     -- A skipped occurrence isn't anyone's to do.
     if new.skipped then
       return null;
     end if;
     task_id := new.task_id;
-    select t.rotation_user_ids into rotation from public.tasks t where t.id = new.task_id;
   end if;
 
-  if not private.is_rotation_turn(rotation, previous, new.assignee_user_id) then
-    perform private.announce_task_assigned(new.assignee_user_id, new.household_id, task_id);
-  end if;
+  perform private.announce_task_assigned(new.assignee_user_id, new.household_id, task_id);
   return null;
 end;
 $$;
@@ -275,7 +265,6 @@ $$;
 revoke all on function private.task_assigned_interval() from public;
 revoke all on function private.task_assigned_batch() from public;
 revoke all on function private.announce_task_assigned(uuid, uuid, uuid) from public;
-revoke all on function private.is_rotation_turn(uuid[], uuid, uuid) from public;
 revoke all on function private.notify_task_assigned() from public;
 revoke all on function private.notification_prefs_of(uuid) from public;
 revoke all on function private.enqueue_notification(uuid, uuid, text, jsonb, text) from public;
