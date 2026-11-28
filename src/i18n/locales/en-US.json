@@ -2083,6 +2083,30 @@
       "weeklyOn": "{{every}} on {{days}}",
       "afterDone_one": "{{formatted}} day after it's done",
       "afterDone_other": "{{formatted}} days after it's done"
+    },
+    "load": {
+      "title": "Who's carrying what",
+      "intro": "How many tasks and chores each of you has, to help you share them out.",
+      "ranges": {
+        "label": "Show",
+        "week": "This week",
+        "trends": "Over time"
+      },
+      "unassigned": "Not assigned to anyone",
+      "open": "Open",
+      "overdue": "Overdue",
+      "doneThisWeek": "Done this week",
+      "doneLastWeek": "Done last week",
+      "trendsIntro_one": "Tasks and chores done each week, over the last {{formatted}} week.",
+      "trendsIntro_other": "Tasks and chores done each week, over the last {{formatted}} weeks.",
+      "weekOf": "Week of {{date}}",
+      "chores": "Chores done most often: {{chores}}",
+      "choreCount_one": "{{title}} ({{formatted}} time)",
+      "choreCount_other": "{{title}} ({{formatted}} times)",
+      "noChores": "No chores done in this time.",
+      "trendsPremium_one": "Premium shows what each of you did each week, over the last {{formatted}} week.",
+      "trendsPremium_other": "Premium shows what each of you did each week, over the last {{formatted}} weeks.",
+      "seeTrends": "See trends with Premium"
     }
   },
   "checklist": {
