@@ -10,8 +10,10 @@ import { useDraftState } from '@/hooks/use-draft-state';
 import { track } from '@/lib/analytics';
 import { useSyncWriter } from '@/lib/sync';
 
+import { useTaskRows } from './data';
 import { assigneeRole, newTaskDraft, taskValues, type TaskDraft } from './editor';
-import { TASKS } from './tables';
+import { useTaskLimits } from './limits';
+import { isChore, TASKS } from './tables';
 import { TaskEditorSheet } from './task-editor-sheet';
 
 /** The new task's draft key: what's typed, and whether the sheet is open, survive a restart. */
@@ -25,6 +27,8 @@ export type TaskEditorOptions = {
   timeZone: string;
   userId: string | null;
   isParent: boolean;
+  /** Opens the Premium sheet for a chore past the free cap or a rotation (M-05, FR3-PAY-1). */
+  onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
 };
 
 /**
@@ -38,11 +42,16 @@ export function useTaskEditor({
   timeZone,
   userId,
   isParent,
+  onPremium,
 }: TaskEditorOptions) {
   const { t } = useTranslation();
   const writer = useSyncWriter();
   const { isPremium } = useEntitlement();
   const members = useCalendarMembers(householdId);
+  const { tasks } = useTaskRows();
+  const { freeChores } = useTaskLimits();
+  // Live chores toward the free cap (FR3-CHORE-7); the server counts them too.
+  const chores = tasks.filter(isChore).length;
   const [stored, setStored, clear] = useDraftState<Stored>(TASK_DRAFT_KEY, {
     open: false,
     draft: null,
@@ -74,9 +83,15 @@ export function useTaskEditor({
           (id) => members.find((m) => m.userId === id)?.role,
         ),
         shared: draft.shared,
-        repeats: false,
+        repeats: isChore(values),
         reminder: values.reminder !== null,
       });
+      if (isChore(values)) {
+        track('chore_created', {
+          mode: values.after_done_days !== null ? 'after_done' : 'schedule',
+          rotation_count: values.rotation_user_ids?.length ?? 0,
+        });
+      }
       if (values.reminder) {
         track('task_reminder_set', {
           offset: values.reminder.replace('reminder.', '') as 'at_time' | 'morning' | 'day_before',
@@ -105,6 +120,8 @@ export function useTaskEditor({
       isPremium={isPremium}
       members={members}
       saving={saving}
+      choreCap={{ reached: chores >= freeChores, limit: freeChores }}
+      onPremium={onPremium}
     />
   ) : null;
 

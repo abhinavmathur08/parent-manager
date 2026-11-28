@@ -7,12 +7,13 @@ import {
   tasksTodayNotification,
 } from '@/features/notifications/task-reminder-scheduler';
 import {
+  choreDues,
   oneOffDues,
   taskReminderSchedule,
   tasksTodaySchedule,
   type TaskScheduleInput,
 } from '@/features/notifications/task-reminders';
-import type { TaskRow } from '@/features/tasks/tables';
+import type { TaskOccurrenceRow, TaskRow } from '@/features/tasks/tables';
 
 jest.mock('@/lib/notifications/push', () => ({
   DEFAULT_CHANNEL_ID: 'default',
@@ -88,6 +89,73 @@ describe('which tasks are due (FR3-NOT-1)', () => {
     // 02:00 UTC on the 27th is 21:00 on the 26th in New York.
     const [due] = oneOffDues([task('t', { due_date: null, due_at: '2026-11-27T02:00:00Z' })], NY);
     expect(due.date).toBe('2026-11-26');
+  });
+});
+
+describe('chore occurrences (FR3-NOT-1, R3-CHORE-3)', () => {
+  // A daily chore from Thursday 26 November, taking turns: me, then u2.
+  const bins = task('bins', {
+    due_date: '2026-11-26',
+    repeat: { freq: 'daily' },
+    rotation_user_ids: ['me', 'u2'],
+  });
+  const row = (date: string, over: Partial<TaskOccurrenceRow>): TaskOccurrenceRow =>
+    ({
+      id: `occ-${date}`,
+      household_id: 'hh',
+      task_id: 'bins',
+      original_date: date,
+      assignee_user_id: null,
+      skipped: false,
+      done: false,
+      done_at: null,
+      done_by: null,
+      version: 1,
+      created_at: '2026-11-20T00:00:00Z',
+      updated_at: '2026-11-20T00:00:00Z',
+      deleted_at: null,
+      ...over,
+    }) as TaskOccurrenceRow;
+  const ctx = { timeZone: NY, weekStart: 7 as const, now: NOW };
+
+  it('reminds each open occurrence in the next two weeks, to whoever has that turn', () => {
+    const dues = choreDues([bins], [], ctx);
+    expect(dues).toHaveLength(14);
+    expect(dues.slice(0, 3).map((d) => [d.originalDate, d.assigneeUserId])).toEqual([
+      ['2026-11-26', 'me'],
+      ['2026-11-27', 'u2'],
+      ['2026-11-28', 'me'],
+    ]);
+    const schedule = taskReminderSchedule(input([bins], { dues }));
+    expect(schedule.slice(0, 2).map((r) => [r.id, r.fireAt.toISOString()])).toEqual([
+      ['task.bins.2026-11-26', '2026-11-26T14:00:00.000Z'],
+      ['task.bins.2026-11-28', '2026-11-28T14:00:00.000Z'],
+    ]);
+    expect(taskReminderNotification(schedule[0], { title: '', body: '' }).data).toEqual({
+      type: 'task_reminder',
+      task_id: 'bins',
+      date: '2026-11-26',
+    });
+  });
+
+  it('follows a reassigned occurrence and skips done ones', () => {
+    const dues = choreDues(
+      [bins],
+      [
+        row('2026-11-26', { done: true, done_by: 'me', assignee_user_id: 'me' }),
+        row('2026-11-28', { assignee_user_id: 'u2' }),
+      ],
+      ctx,
+    );
+    expect(dues.some((d) => d.originalDate === '2026-11-26')).toBe(false);
+    expect(dues.find((d) => d.originalDate === '2026-11-28')?.assigneeUserId).toBe('u2');
+  });
+
+  it("counts chores in today's tasks, and leaves deleted chores out", () => {
+    const dues = choreDues([bins], [], ctx);
+    const today = tasksTodaySchedule(input([], { dues }));
+    expect(today[0]).toMatchObject({ date: '2026-11-26', count: 1 });
+    expect(choreDues([{ ...bins, deleted_at: '2026-11-21T00:00:00Z' }], [], ctx)).toEqual([]);
   });
 });
 
