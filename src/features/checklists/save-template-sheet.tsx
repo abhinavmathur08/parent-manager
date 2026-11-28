@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -35,6 +35,9 @@ export type SaveTemplateSheetProps = {
 };
 
 /**
+ * Mount it while open (`{open ? <SaveTemplateSheet visible … /> : null}`), so each opening starts
+ * with the suggested name and every task ticked.
+ *
  * Save as template (K-03, FR3-CHK-7, Premium): a name and the tasks to keep, saved online with
  * their titles and due offsets from the earliest date. Parents only; the screens offer it only
  * to Premium parents, and the server refuses it otherwise (FR3-PAY-2).
@@ -51,17 +54,10 @@ export function SaveTemplateSheet({
 }: SaveTemplateSheetProps) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const [name, setName] = useState(initialName);
+  const [name, setName] = useState(initialName.slice(0, TEMPLATE_NAME_LENGTH));
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!visible) return;
-    setName(initialName.slice(0, TEMPLATE_NAME_LENGTH));
-    setRemoved(new Set());
-    setFailed(false);
-  }, [visible, initialName]);
 
   const kept = tasks.filter((task) => !removed.has(task.id)).slice(0, TEMPLATE_ITEMS_MAX);
   const canSave = name.trim().length > 0 && kept.length > 0 && !saving;

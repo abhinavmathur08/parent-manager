@@ -186,22 +186,24 @@ export function ChecklistScreen({
           {group('done', t('checklists.screen.done'), view.done)}
         </View>
       </Screen>
-      <SaveTemplateSheet
-        visible={saving}
-        householdId={household.id}
-        timeZone={timeZone}
-        tasks={items}
-        initialName={checklistTitle(checklist, t, savedNames)}
-        onClose={() => setSaving(false)}
-        onSaved={() => {
-          setSaving(false);
-          setSaved(true);
-        }}
-        onPremiumRequired={() => {
-          setSaving(false);
-          onPremiumRequired();
-        }}
-      />
+      {saving ? (
+        <SaveTemplateSheet
+          visible
+          householdId={household.id}
+          timeZone={timeZone}
+          tasks={items}
+          initialName={checklistTitle(checklist, t, savedNames)}
+          onClose={() => setSaving(false)}
+          onSaved={() => {
+            setSaving(false);
+            setSaved(true);
+          }}
+          onPremiumRequired={() => {
+            setSaving(false);
+            onPremiumRequired();
+          }}
+        />
+      ) : null}
       <Toast
         visible={saved}
         message={t('checklists.save.saved')}

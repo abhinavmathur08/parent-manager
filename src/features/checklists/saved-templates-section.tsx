@@ -136,22 +136,24 @@ export function SavedTemplatesSection({
         </View>
       </BottomSheet>
 
-      <SaveTemplateSheet
-        visible={saving}
-        householdId={household.id}
-        timeZone={household.timeZone}
-        tasks={open}
-        initialName=""
-        onClose={() => setSaving(false)}
-        onSaved={() => {
-          setSaving(false);
-          reload();
-        }}
-        onPremiumRequired={() => {
-          setSaving(false);
-          onPremiumRequired();
-        }}
-      />
+      {saving ? (
+        <SaveTemplateSheet
+          visible
+          householdId={household.id}
+          timeZone={household.timeZone}
+          tasks={open}
+          initialName=""
+          onClose={() => setSaving(false)}
+          onSaved={() => {
+            setSaving(false);
+            reload();
+          }}
+          onPremiumRequired={() => {
+            setSaving(false);
+            onPremiumRequired();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
