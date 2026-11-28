@@ -98,7 +98,7 @@ onSignOut(() =>
   Promise.all([
     setLocalNotifications(TASK_REMINDER_ID_PREFIX, []),
     setLocalNotifications(TASKS_TODAY_ID_PREFIX, []),
-  ]),
+  ]).then(() => undefined),
 );
 
 /**
