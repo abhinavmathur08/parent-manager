@@ -2036,6 +2036,23 @@
       "assignHint": "Opens the list of members to assign it to"
     }
   },
+  "checklists": {
+    "title": "Starter checklists",
+    "open": "Checklists",
+    "parentsOnly": "Parents start checklists. Ask a parent to start one.",
+    "suggested": "Suggested for you",
+    "more": "More checklists",
+    "all": "All checklists",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "preview": {
+      "hint": "Untick anything you don't need. Each item becomes a task for anyone, with a suggested date you can change.",
+      "noDueMonth": "Add the due month in Household, People to get suggested dates. Until then, these are Anytime.",
+      "start_one": "Start with {{count}} task",
+      "start_other": "Start with {{count}} tasks",
+      "failed": "The checklist couldn't be started. Try again."
+    }
+  },
   "checklist": {
     "expecting": {
       "prepare_home": "Prepare the home",

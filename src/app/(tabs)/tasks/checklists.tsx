@@ -1,0 +1,26 @@
+import { router } from 'expo-router';
+
+import { householdTimeZone } from '@/features/calendar/agenda';
+import { StarterChecklistsScreen } from '@/features/checklists/starter-checklists-screen';
+import { useHousehold } from '@/features/household/membership';
+
+/** S-47 starter checklists, opened from the Tasks tab's header (FR3-CHK-1). */
+export default function StarterChecklistsRoute() {
+  const { state } = useHousehold();
+  if (state.status !== 'member') return null;
+  const { membership } = state;
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/tasks'));
+  return (
+    <StarterChecklistsScreen
+      household={{
+        id: membership.householdId,
+        region: membership.region,
+        locale: membership.locale,
+        timeZone: householdTimeZone(membership.timezone),
+      }}
+      isParent={membership.role === 'parent'}
+      onBack={back}
+      onStarted={back}
+    />
+  );
+}

@@ -39,6 +39,17 @@ function Tasks({ membership }: { membership: Membership }) {
         isParent={membership.role === 'parent'}
         isPremium={isPremium}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
+        headerActions={
+          membership.role === 'parent'
+            ? [
+                {
+                  label: t('checklists.open'),
+                  onPress: () => router.push('/tasks/checklists'),
+                  testID: 'tasks-checklists',
+                },
+              ]
+            : undefined
+        }
         footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
       />
       {editor.sheet}
