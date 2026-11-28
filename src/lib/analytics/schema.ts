@@ -172,6 +172,8 @@ export const ANALYTICS_EVENTS = {
   chore_created: { mode: oneOf('schedule', 'after_done'), rotation_count: count(12) },
   chore_occurrence_skipped: {},
   chore_occurrence_reassigned: {},
+  // Spec-phase3 section 3.5.
+  task_reminder_set: { offset: oneOf('at_time', 'morning', 'day_before') },
   // Spec-phase3 section 3.6.
   load_view_viewed: { range: oneOf('week', 'trends') },
   event_created: {
