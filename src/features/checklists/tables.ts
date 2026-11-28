@@ -1,3 +1,4 @@
+import { stableId } from '@/lib/sync/stable-id';
 import type { SyncRow, SyncTableDefinition } from '@/lib/sync/types';
 
 /**
@@ -22,3 +23,19 @@ export type ChecklistRow = SyncRow & {
   /** Set by the server. */
   started_by: string | null;
 };
+
+/** A dismissed checklist suggestion, one per household and template (FR3-CHK-2). Parents only. */
+export const CHECKLIST_DISMISSALS = {
+  name: 'checklist_dismissals',
+  columns: {
+    template_id: 'text',
+    dismissed_by: 'text',
+  },
+} as const satisfies SyncTableDefinition;
+
+export type ChecklistDismissalRow = SyncRow & { template_id: string; dismissed_by: string | null };
+
+/** The same on every device, so two parents dismissing offline write one row. */
+export function dismissalId(householdId: string, templateId: string): string {
+  return stableId('checklist_dismissal', householdId, templateId);
+}
