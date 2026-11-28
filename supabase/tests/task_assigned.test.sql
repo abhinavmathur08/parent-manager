@@ -59,11 +59,12 @@ select results_eq(
   $$values ('["aaaaaaaa-7777-0000-0000-000000000001"]'::jsonb)$$,
   'another member assigning a task tells the assignee once');
 select is(
-  (select payload::text from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000002'),
+  (select payload::text from public.notifications
+   where user_id = 'aaaaaaaa-0000-0000-0000-000000000002' and type = 'task_assigned'),
   '{"task_ids": ["aaaaaaaa-7777-0000-0000-000000000001"]}',
   'the payload is the task IDs only, never the title');
 select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000001'),
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and type = 'task_assigned'),
   0, 'assigning yourself sends nothing');
 
 -- "I'll do it": C takes a shared task.
@@ -75,7 +76,7 @@ update public.tasks set assignee_user_id = 'aaaaaaaa-0000-0000-0000-000000000003
 where id = 'aaaaaaaa-7777-0000-0000-000000000003';
 reset role;
 select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003'),
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
   0, 'taking a task yourself sends nothing');
 
 -- The server's own writes (no member) tell nobody.
@@ -83,7 +84,7 @@ select set_config('request.jwt.claims', '', true);
 update public.tasks set assignee_user_id = 'aaaaaaaa-0000-0000-0000-000000000003'
 where id = 'aaaaaaaa-7777-0000-0000-000000000002';
 select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003'),
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
   0, 'a server write sends nothing');
 
 -- ---------------------------------------------------------------------------
@@ -108,7 +109,8 @@ insert into public.tasks (id, household_id, title, assignee_user_id) values
 reset role;
 select ok(
   (select deliver_at >= now() + interval '59 minutes' from public.notifications
-   where user_id = 'aaaaaaaa-0000-0000-0000-000000000002' and pushed_at is null),
+   where user_id = 'aaaaaaaa-0000-0000-0000-000000000002' and type = 'task_assigned'
+     and pushed_at is null),
   'an assignment within the hour after a push waits for the hour');
 select is((select count(*)::int from public.claim_pushes()), 0, 'and isn''t pushed yet');
 
@@ -126,7 +128,7 @@ update public.tasks set assignee_user_id = 'aaaaaaaa-0000-0000-0000-000000000003
 where id = 'aaaaaaaa-7777-0000-0000-000000000006';
 reset role;
 select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003'),
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
   0, 'a rotation turn sends nothing');
 
 -- P1 hands one occurrence to P2: an explicit reassignment.
@@ -137,7 +139,8 @@ insert into public.task_occurrences (id, household_id, task_id, original_date, a
 reset role;
 select ok(
   (select payload -> 'task_ids' ? 'aaaaaaaa-7777-0000-0000-000000000006' from public.notifications
-   where user_id = 'aaaaaaaa-0000-0000-0000-000000000002' and pushed_at is null),
+   where user_id = 'aaaaaaaa-0000-0000-0000-000000000002' and type = 'task_assigned'
+     and pushed_at is null),
   'reassigning an occurrence tells the new assignee, naming the chore');
 
 -- ---------------------------------------------------------------------------
@@ -151,7 +154,7 @@ insert into public.tasks (id, household_id, title, shared, assignee_user_id) val
    'aaaaaaaa-0000-0000-0000-000000000003');
 reset role;
 select is(
-  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003'),
+  (select count(*)::int from public.notifications where user_id = 'aaaaaaaa-0000-0000-0000-000000000003' and type = 'task_assigned'),
   0, 'with the switch off, nothing is queued');
 
 select tests.as_user('bbbbbbbb-0000-0000-0000-000000000001');
