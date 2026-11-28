@@ -46,6 +46,8 @@ export type TasksScreenProps = {
   headerActions?: TopBarProps['actions'];
   /** The bottom-reachable add action (T-02.2), docked above the tab bar. */
   footer?: ReactNode;
+  /** Shown above the tasks, such as the checklist suggestion (K-02.2, FR3-CHK-2). */
+  suggestion?: ReactNode;
 };
 
 /** Now, read again each minute and when the app comes back, so Today and Overdue move on. */
@@ -80,6 +82,7 @@ export function TasksScreen({
   onOpen,
   headerActions,
   footer,
+  suggestion,
 }: TasksScreenProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -284,6 +287,8 @@ export function TasksScreen({
             />
           ) : null}
         </View>
+
+        {suggestion}
 
         {!loading && view.total === 0 ? (
           <EmptyState

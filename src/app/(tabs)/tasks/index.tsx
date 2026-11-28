@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAuth } from '@/features/auth/session';
 import { householdTimeZone } from '@/features/calendar/agenda';
+import { ChecklistSuggestion } from '@/features/checklists/checklist-suggestion';
 import { useHousehold, type Membership } from '@/features/household/membership';
 import { isPlanDate } from '@/features/planner/week';
 import { useEntitlement } from '@/features/subscription/entitlement';
@@ -45,7 +46,7 @@ function Tasks({ membership }: { membership: Membership }) {
         day={isPlanDate(date) ? date : null}
         onClearDay={() => router.setParams({ date: undefined })}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
-        // S-49, for parents (FR3-LOAD-1).
+        // S-49 and S-47, for parents (FR3-LOAD-1, FR3-CHK-3).
         headerActions={
           membership.role === 'parent'
             ? [
@@ -55,8 +56,23 @@ function Tasks({ membership }: { membership: Membership }) {
                   onPress: () => router.push('/tasks/load'),
                   testID: 'tasks-load',
                 },
+                {
+                  label: t('checklists.open'),
+                  onPress: () => router.push('/tasks/checklists'),
+                  testID: 'tasks-checklists',
+                },
               ]
             : undefined
+        }
+        suggestion={
+          membership.role === 'parent' ? (
+            <ChecklistSuggestion
+              household={{ id: membership.householdId, region: membership.region }}
+              onOpen={(template) =>
+                router.push({ pathname: '/tasks/checklists', params: { template } })
+              }
+            />
+          ) : null
         }
         footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
       />
