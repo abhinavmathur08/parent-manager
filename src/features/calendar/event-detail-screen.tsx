@@ -311,39 +311,6 @@ export function EventDetailScreen({
 
         {attachments}
 
-        {occurrence && (onMakeTask || onMakeTasksFromNotes) ? (
-          <View style={{ gap: theme.space[2] }}>
-            {onMakeTask ? (
-              <Button
-                variant="secondary"
-                label={t('tasks.makeTask')}
-                onPress={() =>
-                  onMakeTask({
-                    title: t('tasks.prefill.event', { title: event.title }),
-                    date: prepDate(occurrenceDay(occurrence, timeZone)),
-                    source: { kind: 'source.event', id: event.id },
-                  })
-                }
-                testID="event-make-task"
-              />
-            ) : null}
-            {onMakeTasksFromNotes && noteLines(event.notes).length ? (
-              <Button
-                variant="secondary"
-                label={t('tasks.fromNotes.open')}
-                onPress={() =>
-                  onMakeTasksFromNotes({
-                    eventId: event.id,
-                    notes: event.notes ?? '',
-                    eventDay: occurrenceDay(occurrence, timeZone),
-                  })
-                }
-                testID="event-tasks-from-notes"
-              />
-            ) : null}
-          </View>
-        ) : null}
-
         {can.canTake ? (
           takingId === userId ? (
             <Button
@@ -387,6 +354,39 @@ export function EventDetailScreen({
             onPress={() => openPremiumSheet('caregiver_calendar')}
             testID="event-share-premium"
           />
+        ) : null}
+
+        {occurrence && (onMakeTask || onMakeTasksFromNotes) ? (
+          <View style={{ gap: theme.space[2] }}>
+            {onMakeTask ? (
+              <Button
+                variant="secondary"
+                label={t('tasks.makeTask')}
+                onPress={() =>
+                  onMakeTask({
+                    title: t('tasks.prefill.event', { title: event.title }),
+                    date: prepDate(occurrenceDay(occurrence, timeZone)),
+                    source: { kind: 'source.event', id: event.id },
+                  })
+                }
+                testID="event-make-task"
+              />
+            ) : null}
+            {onMakeTasksFromNotes && noteLines(event.notes).length ? (
+              <Button
+                variant="secondary"
+                label={t('tasks.fromNotes.open')}
+                onPress={() =>
+                  onMakeTasksFromNotes({
+                    eventId: event.id,
+                    notes: event.notes ?? '',
+                    eventDay: occurrenceDay(occurrence, timeZone),
+                  })
+                }
+                testID="event-tasks-from-notes"
+              />
+            ) : null}
+          </View>
         ) : null}
 
         {can.canEdit ? (
