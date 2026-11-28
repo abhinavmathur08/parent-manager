@@ -89,8 +89,9 @@ tags:
     visible:
       id: item-sheet
     timeout: 10000
+# The scrim above the sheet: its middle is under the tall sheet.
 - tapOn:
-    id: item-sheet-scrim
+    point: 50%,6%
 - extendedWaitUntil:
     notVisible:
       id: item-sheet
