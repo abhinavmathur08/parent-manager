@@ -41,12 +41,15 @@ tags:
 # on this phone, off until turned on.
 - scrollUntilVisible:
     element:
-      id: event-details-switch
+      id: notification-type-calendar_reminders
     centerElement: true
 - assertVisible:
     id: notification-type-calendar_reminders
     checked: true
 # C-04.2 (FR2-REM-4, FR2-REM-5): calendar changes and "who's taking?" start on.
+- scrollUntilVisible:
+    element:
+      id: notification-type-who_taking
 - assertVisible:
     id: notification-type-event_changes
     checked: true
@@ -60,6 +63,27 @@ tags:
 - assertVisible:
     id: notification-type-document_expiry
     checked: true
+# T-04.1 (FR3-NOT-5): task reminders and today's tasks start on, and "show details" covers
+# tasks too.
+- scrollUntilVisible:
+    element:
+      id: notification-type-tasks_today
+- scrollUntilVisible:
+    element:
+      id: notification-type-task_reminders
+- assertVisible:
+    id: notification-type-task_reminders
+    checked: true
+# T-04.2 (FR3-NOT-3): "assigned to you" starts on.
+- assertVisible:
+    id: notification-type-task_assigned
+    checked: true
+- assertVisible:
+    id: notification-type-tasks_today
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: event-details-switch
 - assertVisible:
     id: event-details-switch
     checked: false

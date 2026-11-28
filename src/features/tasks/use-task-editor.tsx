@@ -117,6 +117,11 @@ export function useTaskEditor({
           rotation_count: values.rotation_user_ids?.length ?? 0,
         });
       }
+      if (values.reminder) {
+        track('task_reminder_set', {
+          offset: values.reminder.replace('reminder.', '') as 'at_time' | 'morning' | 'day_before',
+        });
+      }
       clear();
     } catch {
       Alert.alert(t('tasks.editor.failed'));
