@@ -2,6 +2,7 @@
 # its empty state; the filters switch; Recipes opens from the Plan tab's header instead.
 # T-02.2 (S-45, FR3-TASK-2): a task takes 2 taps plus typing, and shows under Anytime.
 # T-02.3: assign it, complete it, and find it under Done.
+# T-05: open who's carrying what from the header.
 # Needs the local stack; see the Testing section of README.md.
 appId: ${APP_ID || 'com.myparentmanager'}
 tags:
@@ -83,6 +84,21 @@ tags:
     visible:
       id: tasks-empty
     timeout: 15000
+# T-05 (S-49, FR3-LOAD-1): who's carrying what opens from the header, with counts as text.
+- tapOn:
+    id: tasks-load
+- extendedWaitUntil:
+    visible:
+      id: load-unassigned
+    timeout: 10000
+- assertVisible:
+    id: load-member-0-open
+- tapOn:
+    id: load-screen-title-back
+- extendedWaitUntil:
+    visible:
+      id: tasks-screen
+    timeout: 10000
 - runFlow: subflows/open-recipes.yaml
 - runFlow: subflows/close-recipes.yaml
 - runFlow: subflows/sign-out.yaml

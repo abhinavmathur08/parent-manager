@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next';
 
-import { daysBetween, toDate, type PlanDate } from '@/features/planner/week';
-import { formatDate, formatRelativeDay, formatTime } from '@/i18n/format';
+import { parseRepeat } from '@/features/calendar/repeat';
+import { addDays, daysBetween, toDate, type PlanDate } from '@/features/planner/week';
+import { formatDate, formatList, formatNumber, formatRelativeDay, formatTime } from '@/i18n/format';
 
 import type { TaskRow } from './tables';
 
@@ -45,4 +46,34 @@ export function taskTitle(task: Pick<TaskRow, 'title' | 'template_item_id'>, t: 
   return task.template_item_id
     ? t(task.template_item_id, { defaultValue: t('tasks.untitled') })
     : '';
+}
+
+/** 1970-01-05 was a Monday, so ISO weekday `d` is that date plus `d - 1` days. */
+const MONDAY = '1970-01-05';
+
+/**
+ * How a chore repeats (FR3-CHORE-1): "Every week on Mon and Thu", or "3 days after it's done".
+ * Weekday names come from Intl in the household's locale (NFR3-L10N-1).
+ */
+export function repeatLabel(
+  task: Pick<TaskRow, 'repeat' | 'after_done_days'>,
+  t: TFunction,
+  locale: string,
+): string {
+  if (task.after_done_days != null) {
+    const count = task.after_done_days;
+    return t('tasks.repeat.afterDone', { count, formatted: formatNumber(count, locale) });
+  }
+  const rule = parseRepeat(task.repeat);
+  if (!rule) return t('tasks.row.repeats');
+  const every = t(
+    `calendar.repeat.${rule.freq === 'weekly' && rule.interval === 2 ? 'biweekly' : rule.freq}`,
+  );
+  if (!rule.weekdays) return every;
+  const days = [...rule.weekdays]
+    .sort((a, b) => a - b)
+    .map((day) =>
+      formatDate(toDate(addDays(MONDAY, day - 1)), locale, { weekday: 'short', timeZone: 'UTC' }),
+    );
+  return t('tasks.repeat.weeklyOn', { every, days: formatList(days, locale) });
 }
