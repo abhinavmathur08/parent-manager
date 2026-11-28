@@ -51,7 +51,7 @@ tags:
 - assertVisible:
     id: task-title
     text: .*diaper.*
-- hideKeyboard
+# Nothing is typed, so there's no keyboard to hide (on Android, hiding it would press Back).
 - tapOn:
     id: task-save
 - extendedWaitUntil:
