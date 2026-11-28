@@ -47,7 +47,9 @@ create trigger set_updated_at before update on public.task_templates
 create trigger stamp_template_creator before insert or update on public.task_templates
   for each row execute function private.stamp_template_creator();
 
--- An item belongs to a template of its own household, for life.
+-- An item belongs to a template of its own household, for life. Callers who may not write items
+-- are refused first, the same way, so a wrong ID never tells them another household's template
+-- exists.
 create function private.check_task_template_item()
 returns trigger
 language plpgsql
@@ -57,6 +59,10 @@ as $$
 begin
   if private.is_erasing() then
     return new;
+  end if;
+  if private.household_role(new.household_id) is distinct from 'parent'
+    or not private.household_is_premium(new.household_id) then
+    raise exception 'not allowed to change this household''s templates' using errcode = '42501';
   end if;
   if not exists (
     select 1 from public.task_templates t
