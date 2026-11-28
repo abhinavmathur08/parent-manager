@@ -40,7 +40,7 @@ function Tasks({ membership }: { membership: Membership }) {
         isParent={membership.role === 'parent'}
         isPremium={isPremium}
         onOpen={(id) => router.push({ pathname: '/tasks/[id]', params: { id } })}
-        // S-49, for parents (FR3-LOAD-1).
+        // S-49 and S-47, for parents (FR3-LOAD-1, FR3-CHK-3).
         headerActions={
           membership.role === 'parent'
             ? [
@@ -49,6 +49,11 @@ function Tasks({ membership }: { membership: Membership }) {
                   label: t('tasks.load.title'),
                   onPress: () => router.push('/tasks/load'),
                   testID: 'tasks-load',
+                },
+                {
+                  label: t('checklists.open'),
+                  onPress: () => router.push('/tasks/checklists'),
+                  testID: 'tasks-checklists',
                 },
               ]
             : undefined
