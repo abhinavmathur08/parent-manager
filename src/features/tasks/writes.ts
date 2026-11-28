@@ -114,11 +114,15 @@ export function useTaskWrites(userId: string | null) {
     [writer],
   );
 
-  /** "This occurrence" of a chore's delete (FR3-TASK-8): the next one comes up. */
+  /**
+   * Skips one occurrence (FR3-CHORE-3): the next one comes up. Asked for as "this occurrence"
+   * of a delete, it's also a `task_deleted` with `scope` `one` (FR3-TASK-8).
+   */
   const skipOccurrence = useCallback(
-    async (occurrence: ChoreOccurrence) => {
+    async (occurrence: ChoreOccurrence, viaDelete = false) => {
       await touch(occurrence, { skipped: true });
-      track('task_deleted', { recurring: true, scope: 'one' });
+      track('chore_occurrence_skipped', {});
+      if (viaDelete) track('task_deleted', { recurring: true, scope: 'one' });
     },
     [touch],
   );
@@ -133,6 +137,7 @@ export function useTaskWrites(userId: string | null) {
     ) => {
       await touch(occurrence, { assignee_user_id: assigneeUserId });
       track('task_assigned', { assignee_role: role, via });
+      track('chore_occurrence_reassigned', {});
     },
     [touch],
   );

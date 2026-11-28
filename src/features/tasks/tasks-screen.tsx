@@ -158,7 +158,7 @@ export function TasksScreen({
     ).catch(failed);
   const skip = ({ occurrence }: TaskItem) => {
     if (!occurrence) return;
-    void writes.skipOccurrence(occurrence).catch(failed);
+    void writes.skipOccurrence(occurrence, true).catch(failed);
     undoable.hold({
       message: t('tasks.skipped'),
       hidden: [],

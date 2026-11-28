@@ -168,6 +168,10 @@ export const ANALYTICS_EVENTS = {
     via: oneOf('chip', 'detail', 'take'),
   },
   task_deleted: { recurring: bool, scope: oneOf('one', 'all') },
+  // Spec-phase3 section 3.2.
+  chore_created: { mode: oneOf('schedule', 'after_done'), rotation_count: count(12) },
+  chore_occurrence_skipped: {},
+  chore_occurrence_reassigned: {},
   event_created: {
     kind: code,
     all_day: bool,
