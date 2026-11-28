@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Region } from '@/i18n';
 
 import { useChecklists } from './data';
-import { checklistProgress, checklistTasks } from './progress';
+import { checklistProgress, checklistTasks, checklistTitle } from './progress';
 import { useHouseholdStage } from './stage';
 import { checklistAnchor, suggestedDue } from './start';
 import { starterTemplate, templatesForRegion, type StarterTemplate } from './templates';
@@ -173,7 +173,7 @@ export function StarterChecklistsScreen({
               return (
                 <ListRow
                   key={checklist.id}
-                  title={t(checklist.template_id)}
+                  title={checklistTitle(checklist, t)}
                   subtitle={t('checklists.progress', progress)}
                   variant="navigation"
                   onPress={() => onOpenChecklist(checklist.id)}
