@@ -2160,6 +2160,7 @@
       "dismiss": "Not now"
     },
     "started": "Your checklists",
+    "savedTitle": "Your template",
     "progress": "{{done}} of {{total}} done",
     "screen": {
       "title": "Checklist",

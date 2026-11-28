@@ -10,14 +10,17 @@ export const CHECKLISTS = {
   name: 'checklists',
   columns: {
     template_id: 'text',
+    saved_template_id: 'text',
     anchor_date: 'text',
     started_by: 'text',
   },
 } as const satisfies SyncTableDefinition;
 
 export type ChecklistRow = SyncRow & {
-  /** A starter template's ID, such as `checklist.newborn.first_weeks` (R3-CHK-1). */
-  template_id: string;
+  /** A starter template's ID, such as `checklist.newborn.first_weeks` (R3-CHK-1), or null. */
+  template_id: string | null;
+  /** Or the household's saved template it was applied from (K-03, FR3-CHK-7). */
+  saved_template_id: string | null;
   /** The day due offsets count from, `YYYY-MM-DD` in the household's timezone (FR3-CHK-4). */
   anchor_date: string;
   /** Set by the server. */

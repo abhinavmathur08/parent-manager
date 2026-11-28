@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
 
 import { useChecklists } from './data';
-import { checklistProgress, checklistTasks } from './progress';
+import { checklistProgress, checklistTasks, checklistTitle } from './progress';
 
 export type ChecklistScreenProps = {
   checklistId: string;
@@ -125,7 +125,7 @@ export function ChecklistScreen({
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen title={t(checklist.template_id)} onBack={onBack} testID="checklist-screen">
+      <Screen title={checklistTitle(checklist, t)} onBack={onBack} testID="checklist-screen">
         <View style={{ gap: theme.space[4] }}>
           <ProgressBar
             value={progress.done}

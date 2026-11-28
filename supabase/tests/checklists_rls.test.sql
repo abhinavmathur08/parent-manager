@@ -49,7 +49,7 @@ insert into public.checklists (id, household_id, template_id, anchor_date) value
 reset role;
 select columns_are('public', 'checklists', array[
   'id', 'household_id', 'template_id', 'anchor_date', 'started_by', 'version', 'created_at',
-  'updated_at', 'deleted_at'
+  'updated_at', 'deleted_at', 'saved_template_id'
 ], 'a checklist stores only its template, anchor and starter (R3-CHK-2)');
 select has_trigger('public', 'checklists', 'sync_before_update', 'checklists sync (NFR3-OFF-1)');
 select ok(

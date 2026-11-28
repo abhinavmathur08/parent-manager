@@ -41,7 +41,7 @@ export function ChecklistSuggestion({ household, onOpen }: ChecklistSuggestionPr
       checklistSuggestions({
         stage: stage?.stage ?? null,
         region: household.region,
-        started: checklists.map((row) => row.template_id),
+        started: checklists.flatMap((row) => (row.template_id ? [row.template_id] : [])),
         dismissed: dismissals.rows.filter((row) => !row.deleted_at).map((row) => row.template_id),
       }),
     [stage, household.region, checklists, dismissals.rows],
