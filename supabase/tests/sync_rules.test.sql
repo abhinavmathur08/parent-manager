@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(31);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -144,15 +144,19 @@ select is(
   (select name from public.sync_test_items where id = '11111111-0000-0000-0000-000000000001'),
   'whole milk', 'a stale edit to an ordinary column still wins (last write wins)');
 
+-- SR3-H1 (#410): a household change is refused before any other trigger reads it.
+select throws_ok(
+  $$update public.sync_test_items set household_id = '00000000-0000-0000-0000-00000000000b'
+    where id = '11111111-0000-0000-0000-000000000001'$$,
+  '42501', null, 'household_id cannot change');
 update public.sync_test_items
-set household_id = '00000000-0000-0000-0000-00000000000b', created_at = '2000-01-01',
-    id = '11111111-0000-0000-0000-0000000000ff'
+set created_at = '2000-01-01', id = '11111111-0000-0000-0000-0000000000ff'
 where id = '11111111-0000-0000-0000-000000000001';
 select results_eq(
   $$select household_id, created_at > '2001-01-01' from public.sync_test_items
     where id = '11111111-0000-0000-0000-000000000001'$$,
   $$values ('00000000-0000-0000-0000-00000000000a'::uuid, true)$$,
-  'id, household_id and created_at cannot change');
+  'id and created_at cannot change');
 
 -- ---------------------------------------------------------------------------
 -- Check-offs (architecture section 5)
