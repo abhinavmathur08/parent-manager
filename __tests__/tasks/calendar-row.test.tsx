@@ -52,7 +52,9 @@ const task = (id: string, over: Partial<TaskRow> = {}): TaskRow => ({
   created_by: null,
   updated_by: null,
   lapsed_at: null,
+  lapse_turn_user_id: null,
   paused: false,
+  paused_at: null,
   resume_on: null,
   ...over,
 });

@@ -29,7 +29,9 @@ const task = (over: Partial<TaskRow> = {}): TaskRow => ({
   created_by: 'me',
   updated_by: 'me',
   lapsed_at: null,
+  lapse_turn_user_id: null,
   paused: false,
+  paused_at: null,
   resume_on: null,
   ...over,
 });

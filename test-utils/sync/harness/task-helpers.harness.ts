@@ -281,7 +281,8 @@ it("brings a lapse's chore marks to a parent's device, and clears them with Prem
     await synced(
       (rows) =>
         rows.every((row) => row?.paused === false && row?.lapsed_at === null) &&
-        typeof rows[3]?.resume_on === 'string',
+        typeof rows[3]?.resume_on === 'string' &&
+        typeof rows[3]?.paused_at === 'string',
     ),
   ).not.toBeNull();
 });

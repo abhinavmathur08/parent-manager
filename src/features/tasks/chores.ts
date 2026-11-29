@@ -51,7 +51,7 @@ export type ChoreTask = Pick<
   | 'assignee_user_id'
   | 'rotation_user_ids'
 > &
-  Partial<Pick<TaskRow, 'lapsed_at' | 'paused' | 'resume_on'>>;
+  Partial<Pick<TaskRow, 'lapsed_at' | 'lapse_turn_user_id' | 'paused' | 'paused_at' | 'resume_on'>>;
 
 export type ChoreMode = 'schedule' | 'after_done';
 
@@ -282,32 +282,36 @@ function closedAt(row: TaskOccurrenceRow): number {
 }
 
 /**
- * The chore as a lapse leaves it (FR3-CHORE-6). A stopped rotation becomes a plain assignee: the
- * member whose turn it was at `lapsed_at`. A paused chore is worked out as of the lapse's day,
- * so it keeps the occurrence open then, and `ended` once that's done or skipped.
+ * The chore as a lapse leaves it (FR3-CHORE-6), from the server's marks:
+ * - A stopped rotation becomes a plain assignee, `lapse_turn_user_id`: the turn it had at the
+ *   lapse, or the first parent in the rotation for a helper's turn (decided 2026-11-29). The
+ *   server works it out with this file's `nextAssignee` rule, since only it knows the roles.
+ * - A paused chore is worked out as of the day it paused, so it keeps the occurrence open then,
+ *   and `ended` once that's done or skipped.
+ * - A resumed chore keeps that held occurrence while it's still undone (`held`), then goes on from
+ *   `resume_on`; the ones missed while paused never come back (decided 2026-11-29).
  */
 function underLapse(
   task: ChoreTask,
   rows: readonly TaskOccurrenceRow[],
   ctx: ChoreContext,
-): { task: ChoreTask; ctx: ChoreContext; paused: boolean; ended: boolean } {
-  if (!task.lapsed_at) return { task, ctx, paused: false, ended: false };
-  const at = Date.parse(task.lapsed_at);
-  let stopped = task;
-  if (rotationOf(task)) {
-    const before = rows.filter((row) => !row.done || closedAt(row) < at);
-    stopped = { ...task, rotation_user_ids: null, assignee_user_id: nextAssignee(task, before) };
-  }
-  if (!task.paused) return { task: stopped, ctx, paused: false, ended: false };
-  const ended = rows.some(
+): { task: ChoreTask; ctx: ChoreContext; paused: boolean; ended: boolean; held: PlanDate | null } {
+  const stopped: ChoreTask =
+    task.lapsed_at && rotationOf(task)
+      ? { ...task, rotation_user_ids: null, assignee_user_id: task.lapse_turn_user_id ?? null }
+      : task;
+  const plain = { task: stopped, ctx, paused: false, ended: false, held: null };
+  if (!task.paused_at || (!task.paused && !task.resume_on)) return plain;
+  const at = Date.parse(task.paused_at);
+  const closedSince = rows.some(
     (row) => row.task_id === task.id && !row.deleted_at && isClosed(row) && closedAt(row) >= at,
   );
-  return {
-    task: stopped,
-    ctx: { ...ctx, today: wallTime(at, ctx.timeZone).date },
-    paused: true,
-    ended,
-  };
+  const asPaused = { ...ctx, today: wallTime(at, ctx.timeZone).date };
+  if (task.paused)
+    return { task: stopped, ctx: asPaused, paused: true, ended: closedSince, held: null };
+  if (closedSince) return plain;
+  const held = nextOpenDate({ ...stopped, resume_on: null }, rowsByDate(task, rows), asPaused);
+  return { ...plain, held: held !== null && held < task.resume_on! ? held : null };
 }
 
 /** Whether the chore is paused by a lapse (FR3-CHORE-6). */
@@ -352,10 +356,10 @@ export function nextOpenOccurrence(
   context: ChoreContext,
 ): ChoreOccurrence | null {
   if (!isChore(chore)) return null;
-  const { task, ctx, ended } = underLapse(chore, rows, context);
+  const { task, ctx, ended, held } = underLapse(chore, rows, context);
   if (ended) return null;
   const byDate = rowsByDate(task, rows);
-  const date = nextOpenDate(task, byDate, ctx);
+  const date = held ?? nextOpenDate(task, byDate, ctx);
   if (date === null) return null;
   const dueAt = dueAtsOn(task, [date], ctx.timeZone);
   return occurrence(task, date, byDate.get(date) ?? null, nextAssignee(task, rows), dueAt);
@@ -387,7 +391,7 @@ export function expandChore(
 
   // A paused chore has only the occurrence open at the lapse, until it's closed.
   const open = lapse.ended ? null : nextOpenDate(task, byDate, ctx);
-  if (open !== null && open <= ctx.to) {
+  if (open !== null && (open <= ctx.to || (lapse.held !== null && lapse.held <= ctx.to))) {
     const rotation = rotationOf(task);
     const turn = nextAssignee(task, rows);
     const start = rotation && turn ? rotation.indexOf(turn) : -1;
@@ -401,8 +405,10 @@ export function expandChore(
             { length: Math.floor(daysBetween(open, ctx.to) / (task.after_done_days ?? 1)) + 1 },
             (_, k) => addDays(open, k * (task.after_done_days ?? 1)),
           );
-    dates.forEach((date, k) => {
-      if (date < ctx.from || isClosed(byDate.get(date))) return;
+    // A resumed chore's held occurrence comes first, then the rest from its resume day.
+    const all = lapse.held ? [lapse.held, ...dates] : dates;
+    all.forEach((date, k) => {
+      if (date < ctx.from || date > ctx.to || isClosed(byDate.get(date))) return;
       pending.push([date, byDate.get(date) ?? null, turnAt(k)]);
     });
   }

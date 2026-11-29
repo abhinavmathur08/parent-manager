@@ -225,9 +225,11 @@ describe('a chore on S-46 (FR3-CHORE-1, FR3-CHORE-3, FR3-CHORE-4, FR3-TASK-8)', 
 
 describe('a chore after a lapse (FR3-CHORE-6)', () => {
   it('keeps the turn it had, and offers Premium to restart turns', async () => {
-    mockRows.tasks = [{ ...chore, lapsed_at: '2026-11-17T15:00:00Z', paused: false }];
+    mockRows.tasks = [
+      { ...chore, lapsed_at: '2026-11-17T15:00:00Z', lapse_turn_user_id: 'sam', paused: false },
+    ];
     const view = await show();
-    // Sam's turn after my last completion; it stays Sam's.
+    // The server stopped turns on Sam's; it stays Sam's.
     expect(screen.getByTestId('task-detail-assignee')).toHaveTextContent(/Sam/);
     expect(screen.getByTestId('task-detail-lapse')).toHaveTextContent(/Turns are paused on Free/);
     await fireEvent.press(screen.getByTestId('task-detail-lapse-premium'));
@@ -236,7 +238,15 @@ describe('a chore after a lapse (FR3-CHORE-6)', () => {
   });
 
   it('says a paused chore keeps its open one, and offers Premium for the rest', async () => {
-    mockRows.tasks = [{ ...chore, lapsed_at: '2026-11-17T15:00:00Z', paused: true }];
+    mockRows.tasks = [
+      {
+        ...chore,
+        lapsed_at: '2026-11-17T15:00:00Z',
+        lapse_turn_user_id: 'sam',
+        paused: true,
+        paused_at: '2026-11-17T15:00:00Z',
+      },
+    ];
     mockRows.task_occurrences = [
       occurrence('2026-11-16', { skipped: true, skipped_at: '2026-11-16T20:00:00Z' }),
     ];
