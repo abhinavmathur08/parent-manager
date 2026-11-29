@@ -79,6 +79,45 @@ describe('inbox items (FR-NOT-8)', () => {
   });
 });
 
+describe("a departing member's tasks (A-06, FR3-PRIV-2)", () => {
+  const released = (payload: Record<string, unknown>) =>
+    item({ type: 'household_changes', payload: { event: 'member_tasks_unassigned', ...payload } });
+
+  it('says how many tasks were released, and nothing about who or what', () => {
+    expect(messageKey(released({ count: 3 }))).toBe('member_tasks_unassigned');
+    expect(messageValues(released({ count: 3 }), (k) => k, 'en-US')).toEqual({ count: 3 });
+  });
+
+  it('falls back to "someone left" when the count is missing or not a count', () => {
+    for (const count of [undefined, 0, -1, 1.5, '3']) {
+      expect(messageKey(released({ count }))).toBe('member_left');
+      expect(messageValues(released({ count }), (k) => k, 'en-US')).toEqual({});
+    }
+  });
+
+  it('opens the Tasks tab', () => {
+    expect(routeFor('household_changes', { event: 'member_tasks_unassigned', count: 2 })).toBe(
+      '/tasks',
+    );
+  });
+
+  it('shows the count in the inbox, singular and plural', async () => {
+    mockItems = [
+      released({ count: 1 }),
+      { ...released({ count: 4 }), id: 'n2', createdAt: '2026-11-13T18:00:00Z' },
+    ];
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <InboxScreen />
+      </SafeAreaProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('inbox-item-1')).toBeTruthy());
+    expect(screen.getAllByText('Tasks need someone new')).toHaveLength(2);
+    expect(screen.getByText(/had 1 open task\. It's now unassigned/)).toBeTruthy();
+    expect(screen.getByText(/had 4 open tasks\. They're now unassigned/)).toBeTruthy();
+  });
+});
+
 describe('inbox screen (S-24)', () => {
   const renderInbox = async () => {
     await render(

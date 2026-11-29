@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { onSignOut } from '@/features/auth/sign-out';
 import { downloadPages, readLinks } from '@/features/documents/read';
 import { UploadError } from '@/features/documents/upload';
+import { i18n, SUPPORTED_LOCALES, type AppLocale } from '@/i18n';
 import { track } from '@/lib/analytics';
 import { getSupabase } from '@/lib/supabase';
 import { ZipWriter, type ZipEntry } from '@/lib/zip';
@@ -19,6 +20,11 @@ import { ZipWriter, type ZipEntry } from '@/lib/zip';
  * only way to read them (D-22), one document at a time, and the ZIP is written straight to a
  * file, so a large vault never has to fit in memory. The ZIP and the downloaded files are
  * deleted once the share sheet closes, and on sign-out (FR2-DOC-4).
+ *
+ * Phase 3 (FR3-PRIV-1, A-06): tasks, chore occurrences, checklists and saved templates come from
+ * the registry like everything else. A starter checklist item is stored as an ID (R3-TASK-2), so
+ * each row that has one also gets its text in the household's locale, next to the ID, and the
+ * tasks go in a CSV too.
  */
 
 export type ExportScope = 'household' | 'account';
@@ -74,7 +80,57 @@ const byKeys =
     return 0;
   };
 
-/** The CSV files (FR-PRIV-2): recipes, the plan, and grocery lists with their week. */
+/** The household's locale, from its own row in the export; the app's language if it has none. */
+export function exportLocale(tables: Record<string, Row[]>): AppLocale {
+  const locale = tables.households?.[0]?.locale;
+  return (SUPPORTED_LOCALES as readonly unknown[]).includes(locale)
+    ? (locale as AppLocale)
+    : (i18n.language as AppLocale);
+}
+
+/** A starter template's or item's text in `locale`, or null if this app version doesn't ship it. */
+function starterText(id: unknown, locale: AppLocale): string | null {
+  if (typeof id !== 'string' || !i18n.exists(id, { lng: locale })) return null;
+  return i18n.t(id, { lng: locale });
+}
+
+/**
+ * Adds the text of starter checklist items and templates, in the household's locale, next to
+ * their IDs (FR3-PRIV-1): `template_item_text` on tasks and saved template items, and
+ * `template_text` on checklists. Rows keep their IDs, so the export stays language-neutral.
+ */
+export function withStarterText(tables: Record<string, Row[]>): Record<string, Row[]> {
+  const locale = exportLocale(tables);
+  const out = { ...tables };
+  for (const table of ['tasks', 'task_template_items']) {
+    if (out[table]) {
+      out[table] = out[table].map((row) =>
+        row.template_item_id
+          ? { ...row, template_item_text: starterText(row.template_item_id, locale) }
+          : row,
+      );
+    }
+  }
+  if (out.checklists) {
+    out.checklists = out.checklists.map((row) =>
+      row.template_id ? { ...row, template_text: starterText(row.template_id, locale) } : row,
+    );
+  }
+  return out;
+}
+
+/** Each CSV file and the table it's made from: exportCsvFiles() writes one when the table is there. */
+const CSV_SOURCES: Record<string, string> = {
+  'recipes.csv': 'recipes',
+  'plans.csv': 'plan_entries',
+  'grocery_lists.csv': 'grocery_items',
+  'tasks.csv': 'tasks',
+};
+
+/**
+ * The CSV files (FR-PRIV-2, FR3-PRIV-1): recipes, the plan, grocery lists with their week, and
+ * tasks with a starter item's text in place of a missing title.
+ */
 export function exportCsvFiles(tables: Record<string, Row[]>): Record<string, string> {
   const files: Record<string, string> = {};
   if (tables.recipes) {
@@ -122,6 +178,32 @@ export function exportCsvFiles(tables: Record<string, Row[]>): Record<string, st
         .sort(byKeys('week_start', 'section_id', 'ingredient_id', 'custom_name', 'id')),
     );
   }
+  if (tables.tasks) {
+    files['tasks.csv'] = toCsv(
+      [
+        'id',
+        'title',
+        'template_item_id',
+        'notes',
+        'due_date',
+        'due_at',
+        'assignee_user_id',
+        'shared',
+        'repeat',
+        'after_done_days',
+        'rotation_user_ids',
+        'done',
+        'done_at',
+        'done_by',
+        'source_kind',
+        'source_id',
+        'created_at',
+      ],
+      [...tables.tasks]
+        .map((task) => ({ ...task, title: task.title ?? task.template_item_text ?? '' }))
+        .sort(byKeys('due_date', 'due_at', 'created_at', 'id')),
+    );
+  }
   return files;
 }
 
@@ -145,6 +227,12 @@ export function manifestEntry(
     scope: data.scope,
     exported_at: data.exported_at,
     files: tables.map((t) => `${t}.json`),
+    csv_files: Object.entries(CSV_SOURCES)
+      .filter(([, table]) => data.tables[table])
+      .map(([name]) => name)
+      .sort(),
+    // The language of the starter checklist text added next to IDs (FR3-PRIV-1).
+    ...(data.tables.households ? { text_locale: exportLocale(data.tables) } : {}),
     ...(data.tables.documents
       ? { document_files: documents.files, documents_without_files: documents.missing }
       : {}),
@@ -162,11 +250,12 @@ export function dataEntries(data: ExportData): ZipEntry[] {
     name,
     data: encoder.encode(value),
   });
+  const tables = withStarterText(data.tables);
   return [
-    ...Object.keys(data.tables)
+    ...Object.keys(tables)
       .sort()
-      .map((t) => text(`${t}.json`, JSON.stringify(data.tables[t], null, 2))),
-    ...Object.entries(exportCsvFiles(data.tables)).map(([name, csv]) => text(name, csv)),
+      .map((t) => text(`${t}.json`, JSON.stringify(tables[t], null, 2))),
+    ...Object.entries(exportCsvFiles(tables)).map(([name, csv]) => text(name, csv)),
   ];
 }
 
