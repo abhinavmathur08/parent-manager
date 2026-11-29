@@ -211,7 +211,7 @@ select throws_ok(
 select throws_ok(
   $$update public.ingredients set household_id = '00000000-0000-0000-0000-00000000000b'
     where id = 'ingredient.h.aaaaaaaa000000000000000000000002'$$,
-  '23514', null, 'parent: cannot move an ingredient to household B');
+  '42501', null, 'parent: cannot move an ingredient to household B (SR3-H1: refused before any other trigger)');
 select lives_ok(
   $$update public.ingredients set deleted_at = now() where id = 'ingredient.h.aaaaaaaa000000000000000000000002'$$,
   'parent: can remove a household ingredient (soft delete)');
