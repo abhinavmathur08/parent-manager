@@ -5,8 +5,9 @@
 // K-02.2, FR3-CHK-2, FR3-CHK-3, NFR3-OFF-1):
 // - a started checklist and its tasks reach the partner within 2 seconds;
 // - a dismissed suggestion stays hidden on both devices, and two parents dismissing offline
-//   write one row.
-import { createClient } from '@supabase/supabase-js';
+//   write one row;
+// - a parent changed to family member loses every checklist row from their device (SR3-L3).
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { startChecklist } from '@/features/checklists/start';
 import { CHECKLIST_DISMISSALS, CHECKLISTS, dismissalId } from '@/features/checklists/tables';
@@ -37,6 +38,7 @@ const userIds: string[] = [];
 
 type Device = {
   engine: SyncEngine;
+  client: SupabaseClient;
   row(table: string, id: string): Promise<SyncRow | null>;
   goOffline(): void;
   goOnline(): Promise<void>;
@@ -72,6 +74,7 @@ async function createDevice(email: string): Promise<Device> {
   await engine.open();
   const device: Device = {
     engine,
+    client,
     async row(table, id) {
       const row = await engine.store.row(table, id);
       return row && !row.deleted_at ? row : null;
@@ -196,4 +199,48 @@ it('writes one dismissal when both parents dismiss offline', async () => {
     expect(device.engine.getStatus()).toMatchObject({ pending: 0, rejected: 0 });
     expect(await device.row(CHECKLIST_DISMISSALS.name, id)).not.toBeNull();
   }
+});
+
+it("drops checklists from a parent's device when they're made a family member (SR3-L3)", async () => {
+  const template = starterTemplate('checklist.expecting.hospital_bag', 'US')!;
+  const checklistId = crypto.randomUUID();
+  const start = startChecklist(template, {
+    checklistId,
+    removed: new Set(),
+    today: '2026-11-28',
+    dueMonth: null,
+  });
+  await A.engine.insert(CHECKLISTS.name, checklistId, start.checklist);
+  await A.engine.sync();
+  await B.engine.sync();
+  expect(await B.row(CHECKLISTS.name, checklistId)).not.toBeNull();
+  const dismissal = dismissalId(householdId, 'checklist.newborn.home_routines');
+  expect(await B.row(CHECKLIST_DISMISSALS.name, dismissal)).not.toBeNull();
+
+  // Another role needs Premium (change_member_role).
+  const { error: tierError } = await admin
+    .from('household_entitlements')
+    .update({ tier: 'premium' })
+    .eq('household_id', householdId);
+  expect(tierError).toBeNull();
+  B.goOffline();
+  const { error } = await A.client.rpc('change_member_role', {
+    household_id: householdId,
+    user_id: userIds[1],
+    role: 'family',
+  });
+  expect(error).toBeNull();
+  const reconnected = performance.now();
+  await B.goOnline();
+  const ms = await waitUntil(
+    async () =>
+      (await B.row(CHECKLISTS.name, checklistId)) === null &&
+      (await B.row(CHECKLIST_DISMISSALS.name, dismissal)) === null,
+    30_000,
+  );
+  console.log(`demoted: checklists left the device ${ms?.toFixed(0)} ms after reconnecting`);
+  expect(ms).not.toBeNull();
+  expect(performance.now() - reconnected).toBeLessThan(30_000);
+  await A.engine.sync();
+  expect(await A.row(CHECKLISTS.name, checklistId)).not.toBeNull();
 });
