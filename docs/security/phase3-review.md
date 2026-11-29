@@ -10,7 +10,7 @@ Issue #362, NFR3-SEC-1 and NFR3-SEC-2. Reviewed 2026-11-29 against `main` at `87
 | ------ | -------- | ----------------------------------------------------------------------------- | ----- | ----------- |
 | SR3-H1 | High     | Row triggers check a helper's role in the household the client sends          | #410  | Fixed, #416 |
 | SR3-M1 | Medium   | A member can be active in two households at once (join race)                  | #411  | Fixed, #417 |
-| SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Open        |
+| SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Fixed, #420 |
 | SR3-L2 | Low      | Assigned-to-you pushes aren't re-checked at send, and batch across households | #413  | Open        |
 | SR3-L3 | Low      | Checklist rows stay on a demoted parent's device                              | #414  | Open        |
 
@@ -78,6 +78,8 @@ The role checks in `check_task`, `check_task_occurrence`, `check_task_occurrence
 Phase 1 allows one household per account (spec section 2.1), but `household_members` has only its primary key, and `create_household` (`20261108100000_households.sql:215`) and `accept_invitation` (`20261111120000_invitation_rpcs.sql:278`) check for another active membership without a per-user lock. Two overlapping calls by the same user both pass. Shown on the local stack: two `create_household` calls left one user an active parent of two households. On its own it breaks the one-household assumption; with SR3-H1 it lets a helper act as a parent. **Fix:** a partial unique index on `household_members (user_id) where status = 'active' and deleted_at is null`, or a per-user advisory lock in the three RPCs, plus a pgTAP test.
 
 ### SR3-L1 (low): no private-event note when a task from a private event goes to a helper, #412
+
+**Fixed by #420:** the editor notes a private-event title when the task is shared, assigned to a helper or a chore a helper takes turns at (`private-source.ts`); editing a saved task and the assign sheet work it out from the source event's `shared`, which covers tasks from notes; and S-50 notes a private event's lines. Tested by `private-source.test.tsx`, `task-editor.test.tsx` and `from-notes.test.tsx`.
 
 The decided reading of FR3-LINK-2 keeps a private event's title in the task and shows a note when the parent turns on "share with helpers" (`task-editor-sheet.tsx:406`). Assigning the task to a helper shows it to them just the same, with no note, and tasks from preparation notes (S-50) carry no `privateSource` at all. Only the helper the parent chose sees it. **Fix:** show the note for a helper assignee too, in the editor and assign sheet, and pass `privateSource` from tasks from notes.
 
