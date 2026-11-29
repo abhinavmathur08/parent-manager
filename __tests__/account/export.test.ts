@@ -4,9 +4,12 @@ import {
   documentsWithFiles,
   exportCsvFiles,
   exportEntries,
+  exportLocale,
+  manifestEntry,
   shareExport,
   sizeBucket,
   toCsv,
+  withStarterText,
   type ExportData,
 } from '@/features/account/export';
 
@@ -192,6 +195,99 @@ describe('exportEntries', () => {
         'grocery_lists.csv',
       ]),
     );
+  });
+});
+
+describe('Phase 3 (FR3-PRIV-1, A-06)', () => {
+  // A GB household exported on a phone set to US English.
+  const tasksData: ExportData = {
+    ...data,
+    tables: {
+      households: [{ id: 'hh', name: 'Home', locale: 'en-GB' }],
+      tasks: [
+        { id: 't2', title: 'Book the car service', due_date: '2026-12-04', done: false },
+        {
+          id: 't1',
+          title: null,
+          template_item_id: 'checklist_item.expecting.set_up_sleep_space',
+          due_date: '2026-12-01',
+          rotation_user_ids: ['u1', 'u2'],
+        },
+      ],
+      task_occurrences: [{ id: 'o1', task_id: 't1', original_date: '2026-12-01', done: true }],
+      checklists: [{ id: 'c1', template_id: 'checklist.expecting.prepare_home' }],
+      checklist_dismissals: [{ id: 'd1', template_id: 'checklist.expecting.paperwork' }],
+      task_templates: [{ id: 'tt1', name: 'Weekend away' }],
+      task_template_items: [
+        { id: 'ti1', template_id: 'tt1', position: 0, title: 'Pack the car' },
+        {
+          id: 'ti2',
+          template_id: 'tt1',
+          position: 1,
+          title: null,
+          template_item_id: 'checklist_item.expecting.set_up_sleep_space',
+        },
+        {
+          id: 'ti3',
+          template_id: 'tt1',
+          position: 2,
+          title: null,
+          template_item_id: 'checklist_item.from_a_newer_app',
+        },
+      ],
+    },
+  };
+
+  it("adds starter text in the household's locale next to the IDs", () => {
+    const tables = withStarterText(tasksData.tables);
+    expect(tables.tasks[1]).toMatchObject({
+      template_item_id: 'checklist_item.expecting.set_up_sleep_space',
+      template_item_text: 'Set up a cot or Moses basket for the baby',
+    });
+    expect(tables.tasks[0]).not.toHaveProperty('template_item_text');
+    expect(tables.task_template_items.map((i) => i.template_item_text)).toEqual([
+      undefined,
+      'Set up a cot or Moses basket for the baby',
+      null,
+    ]);
+    expect(tables.checklists[0].template_text).toBe('Prepare the home');
+  });
+
+  it('falls back to the app language when the household has no locale', () => {
+    expect(exportLocale({ households: [{ locale: 'en-AU' }] })).toBe('en-AU');
+    expect(exportLocale({ households: [{ locale: 'xx' }] })).toBe('en-US');
+    expect(exportLocale({})).toBe('en-US');
+  });
+
+  it('writes a tasks CSV by due date, with starter text for untitled items', () => {
+    const csv = exportCsvFiles(withStarterText(tasksData.tables))['tasks.csv'].split('\r\n');
+    expect(csv[0]).toMatch(/^id,title,template_item_id,notes,due_date,/);
+    expect(csv[1]).toMatch(
+      /^t1,Set up a cot or Moses basket for the baby,checklist_item\.expecting\.set_up_sleep_space,,2026-12-01,/,
+    );
+    expect(csv[1]).toContain('"[""u1"",""u2""]"');
+    expect(csv[2]).toMatch(/^t2,Book the car service,,,2026-12-04,/);
+  });
+
+  it('puts every Phase 3 table in the ZIP and lists the files in the manifest', () => {
+    const names = exportEntries(tasksData).map((e) => e.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'tasks.json',
+        'task_occurrences.json',
+        'checklists.json',
+        'checklist_dismissals.json',
+        'task_templates.json',
+        'task_template_items.json',
+        'tasks.csv',
+      ]),
+    );
+    const manifest = JSON.parse(new TextDecoder().decode(manifestEntry(tasksData).data));
+    expect(manifest.files).toEqual(
+      expect.arrayContaining(['tasks.json', 'task_template_items.json']),
+    );
+    expect(manifest.csv_files).toEqual(['tasks.csv']);
+    expect(manifest.text_locale).toBe('en-GB');
   });
 });
 
