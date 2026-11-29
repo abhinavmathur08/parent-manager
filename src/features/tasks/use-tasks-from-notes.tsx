@@ -52,6 +52,7 @@ export function useTasksFromNotes(membership: Membership) {
           title,
           date: prepDate(input.eventDay),
           source: { kind: 'source.event', id: input.eventId },
+          privateSource: input.privateSource,
         });
         await writer.insert(TASKS.name, randomUUID(), taskValues(draft, timeZone, userId));
         // Fixed values only: never the line's text (NFR3-SEC-2).
@@ -93,6 +94,13 @@ export function useTasksFromNotes(membership: Membership) {
     >
       <View style={{ gap: theme.space[2] }}>
         <Text color="textSecondary">{t('tasks.fromNotes.hint')}</Text>
+        {isParent && input?.privateSource ? (
+          // A private event's notes become task titles; sharing or assigning one shows its
+          // title to a helper, and the editor and assign sheet note it again (SR3-L1).
+          <Text variant="caption" color="textSecondary" testID="tasks-from-notes-private-source">
+            {t('tasks.fromNotes.privateSource')}
+          </Text>
+        ) : null}
         {lines.map((line, i) => (
           <CheckboxRow
             key={`${i}-${line}`}

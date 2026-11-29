@@ -29,6 +29,7 @@ import {
   type TaskDraft,
 } from './editor';
 import { dayLabel } from './labels';
+import { privateSourceNoteShown } from './private-source';
 import { TASK_LIMITS } from './tables';
 
 export type TaskEditorSheetProps = {
@@ -403,8 +404,9 @@ export function TaskEditorSheet({
             />
           ) : null
         ) : null}
-        {isParent && isPremium && draft.shared && draft.privateSource ? (
-          // The title came from an event helpers can't see (FR3-LINK-2, R3-ACC-2).
+        {isParent && isPremium && privateSourceNoteShown(draft, members) ? (
+          // The title came from an event helpers can't see, and the draft shares the task, assigns
+          // it to a helper or gives one a turn (FR3-LINK-2, R3-ACC-2, SR3-L1).
           <Text variant="caption" color="textSecondary" testID="task-private-source">
             {t('tasks.editor.privateSource')}
           </Text>

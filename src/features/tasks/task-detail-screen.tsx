@@ -23,6 +23,7 @@ import { isPaused, isRotationStopped, nextOpenOccurrence } from './chores';
 import { dueLabel, repeatLabel, taskTitle } from './labels';
 import { ChoreScopeSheet } from './scope-sheet';
 import { sourceLabelKey } from './sources';
+import { isPrivateSource, usePrivateEventIds } from './private-source';
 import { isChore, type TaskSourceKind } from './tables';
 import { useTaskEdit } from './use-task-edit';
 import { REMINDER_MINUTES } from './task-editor-sheet';
@@ -64,6 +65,7 @@ export function TaskDetailScreen({
   const writes = useTaskWrites(userId);
   const { openPremiumSheet } = usePremiumSheet();
   const [assigning, setAssigning] = useState(false);
+  const privateEventIds = usePrivateEventIds();
   /** A chore's edit or delete asks "this occurrence" or the whole chore (FR3-CHORE-5). */
   const [scoping, setScoping] = useState<'edit' | 'delete' | null>(null);
   const [error, setError] = useState(false);
@@ -356,6 +358,7 @@ export function TaskDetailScreen({
         current={assigneeId}
         userId={userId}
         assignable={assignable}
+        privateSource={isPrivateSource(task, privateEventIds)}
         onPick={(id, role) => {
           // On a chore, only this occurrence (FR3-CHORE-4).
           void (

@@ -300,7 +300,19 @@ describe('tasks from an event (X-02, FR3-LINK-1 to FR3-LINK-3)', () => {
       eventId: 'e1',
       notes: 'bring the red book\nlist questions',
       eventDay: '2026-11-24',
+      privateSource: false,
     });
+  });
+
+  it("marks a private event's notes, so the sheet notes it (SR3-L1)", async () => {
+    const { onMakeTasksFromNotes } = await showWith({
+      shared: false,
+      notes: 'bring the red book',
+    });
+    await fireEvent.press(screen.getByTestId('event-tasks-from-notes'));
+    expect(onMakeTasksFromNotes).toHaveBeenCalledWith(
+      expect.objectContaining({ privateSource: true }),
+    );
   });
 
   it('hides "make tasks from notes" when the notes are blank', async () => {

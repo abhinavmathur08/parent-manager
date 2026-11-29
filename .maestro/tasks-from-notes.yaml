@@ -1,7 +1,8 @@
 # X-02 (FR3-LINK-1 to FR3-LINK-3): a parent adds an appointment with two lines of notes, chooses
 # "make tasks from notes" and saves both lines; two tasks due the day before appear, each showing
 # "From the calendar" on task detail. A helper who can't see the event is covered by the unit
-# tests (R3-ACC-2). Needs the local stack; see the Testing section of README.md.
+# tests (R3-ACC-2). The appointment isn't shared, so the sheet notes that its lines come from a
+# private event (SR3-L1). Needs the local stack; see the Testing section of README.md.
 appId: ${APP_ID || 'com.myparentmanager'}
 tags:
   - backend
@@ -60,6 +61,8 @@ tags:
 - assertVisible:
     id: tasks-from-notes-line-0
     text: .*bring the red book.*
+- assertVisible:
+    id: tasks-from-notes-private-source
 - assertVisible:
     id: tasks-from-notes-save
     text: Make 2 tasks

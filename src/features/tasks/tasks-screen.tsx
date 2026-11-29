@@ -24,6 +24,7 @@ import { AssignSheet } from './assign-sheet';
 import { useTaskRows } from './data';
 import { dayLabel, dueLabel, taskTitle } from './labels';
 import { useTaskLimits } from './limits';
+import { isPrivateSource, usePrivateEventIds } from './private-source';
 import { ChoreScopeSheet } from './scope-sheet';
 import { isChore, type TaskRow as TaskRowData } from './tables';
 import { TaskRow } from './task-row';
@@ -97,6 +98,7 @@ export function TasksScreen({
   const [filter, setFilter] = useState<TaskFilter>({ kind: 'everyone' });
   const [showDone, setShowDone] = useState(false);
   const [assigning, setAssigning] = useState<TaskItem | null>(null);
+  const privateEventIds = usePrivateEventIds();
   /** A chore whose delete asks "this occurrence" or "the whole chore" (FR3-TASK-8). */
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
   const [error, setError] = useState(false);
@@ -372,6 +374,7 @@ export function TasksScreen({
         current={assigning?.assigneeUserId ?? null}
         userId={userId}
         assignable={assignable}
+        privateSource={!!assigning && isPrivateSource(assigning.task, privateEventIds)}
         onPick={(id, role) => {
           const occurrence = assigning?.occurrence;
           // A chore's chip reassigns only this occurrence (FR3-CHORE-4).
