@@ -15,6 +15,9 @@ export function sourceHref(kind: TaskSourceKind, row: SyncRow): Href | null {
     case 'source.grocery_item':
       // The List tab with the item's detail open (S-15).
       return { pathname: '/list', params: { item: row.id } };
+    case 'source.event':
+      // Event detail (S-38).
+      return { pathname: '/calendar/[id]', params: { id: row.id } };
     case 'source.document':
       // The document viewer (S-42), which opens behind the vault lock (FR3-LINK-4).
       return { pathname: '/household/documents/[id]', params: { id: row.id } };

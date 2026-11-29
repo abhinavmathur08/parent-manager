@@ -249,3 +249,63 @@ describe('delete with undo (FR2-CAL-8, NFR-REL-5)', () => {
     expect(onBack).toHaveBeenCalled();
   });
 });
+
+describe('tasks from an event (X-02, FR3-LINK-1 to FR3-LINK-3)', () => {
+  const showWith = async (over: Record<string, unknown> = {}) => {
+    const onMakeTask = jest.fn();
+    const onMakeTasksFromNotes = jest.fn();
+    mockRows.events = [event(over)];
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <EventDetailScreen
+          eventId="e1"
+          date="2026-11-24"
+          household={{ id: 'hh', locale: 'en-US', timeZone: 'America/New_York' }}
+          role="parent"
+          userId="parent"
+          onBack={onBack}
+          onEdit={onEdit}
+          onMakeTask={onMakeTask}
+          onMakeTasksFromNotes={onMakeTasksFromNotes}
+        />
+      </SafeAreaProvider>,
+    );
+    await act(async () => undefined);
+    return { onMakeTask, onMakeTasksFromNotes };
+  };
+
+  it('makes a task to prepare for it, due the day before and linked to it', async () => {
+    const { onMakeTask } = await showWith();
+    await fireEvent.press(screen.getByTestId('event-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith({
+      title: 'Prepare for Pediatrician',
+      date: '2026-11-23',
+      source: { kind: 'source.event', id: 'e1' },
+      privateSource: false,
+    });
+  });
+
+  it("marks a private event's prefill, so sharing the task warns first", async () => {
+    const { onMakeTask } = await showWith({ shared: false });
+    await fireEvent.press(screen.getByTestId('event-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith(expect.objectContaining({ privateSource: true }));
+  });
+
+  it('offers tasks from notes with the day the event falls on, and only when it has notes', async () => {
+    const { onMakeTasksFromNotes } = await showWith({
+      notes: 'bring the red book\nlist questions',
+    });
+    await fireEvent.press(screen.getByTestId('event-tasks-from-notes'));
+    expect(onMakeTasksFromNotes).toHaveBeenCalledWith({
+      eventId: 'e1',
+      notes: 'bring the red book\nlist questions',
+      eventDay: '2026-11-24',
+    });
+  });
+
+  it('hides "make tasks from notes" when the notes are blank', async () => {
+    await showWith({ notes: '  \n ' });
+    expect(screen.getByTestId('event-make-task')).toBeOnTheScreen();
+    expect(screen.queryByTestId('event-tasks-from-notes')).toBeNull();
+  });
+});

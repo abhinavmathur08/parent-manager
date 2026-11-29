@@ -400,8 +400,12 @@ function SourceRow({
   testID: string;
 }) {
   const { t } = useTranslation();
-  const label = t(sourceLabelKey(kind));
   const { row } = source;
+  // An event the member can see is named; one they can't shows only its kind (R3-ACC-2).
+  const label =
+    kind === 'source.event' && typeof row?.title === 'string'
+      ? t('tasks.source.eventTitled', { title: row.title })
+      : t(sourceLabelKey(kind));
   const open = row && onOpen ? () => onOpen(kind, row) : undefined;
   return (
     <ListRow

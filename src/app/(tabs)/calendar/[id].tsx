@@ -8,6 +8,8 @@ import { useShareAttachmentsOffer } from '@/features/documents/share-attachments
 import { useAuth } from '@/features/auth/session';
 import { useHousehold, type Membership } from '@/features/household/membership';
 import { isPlanDate } from '@/features/planner/week';
+import { useMakeTask } from '@/features/tasks/use-make-task';
+import { useTasksFromNotes } from '@/features/tasks/use-tasks-from-notes';
 import { track } from '@/lib/analytics';
 
 /** S-38, opened from the agenda with the occurrence's original date. */
@@ -34,6 +36,8 @@ function Detail({ membership }: { membership: Membership }) {
     userId,
     isParent: membership.role === 'parent',
   });
+  const makeTask = useMakeTask(membership);
+  const fromNotes = useTasksFromNotes(membership);
   const shareOffer = useShareAttachmentsOffer({
     eventId: id,
     householdId: membership.householdId,
@@ -55,6 +59,8 @@ function Detail({ membership }: { membership: Membership }) {
             : undefined
         }
         onShared={(shared) => (shared ? shareOffer.offer() : undefined)}
+        onMakeTask={(prefill) => makeTask.open(prefill)}
+        onMakeTasksFromNotes={fromNotes.open}
         attachments={
           <EventAttachments
             eventId={id}
@@ -69,6 +75,8 @@ function Detail({ membership }: { membership: Membership }) {
       />
       {editor.sheet}
       {shareOffer.sheet}
+      {makeTask.sheet}
+      {fromNotes.sheet}
     </>
   );
 }

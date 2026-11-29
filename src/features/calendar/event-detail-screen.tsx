@@ -15,9 +15,11 @@ import type { MemberRole } from '@/features/household/invitations';
 import { firstReminderIds } from '@/features/notifications/event-reminders';
 import { usePlanPeople } from '@/features/planner/use-plan-people';
 import { useUndoable } from '@/features/planner/use-undoable';
-import { addDays, toDate, type PlanDate } from '@/features/planner/week';
+import { addDays, todayIn, toDate, type PlanDate } from '@/features/planner/week';
 import { useEntitlement } from '@/features/subscription/entitlement';
 import { usePremiumSheet } from '@/features/subscription/premium-sheet';
+import type { TaskPrefill } from '@/features/tasks/editor';
+import { noteLines, prepDate, type NotesInput } from '@/features/tasks/from-notes';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatList, formatTime, type AppLocale } from '@/i18n';
 
@@ -48,6 +50,10 @@ export type EventDetailProps = {
   attachments?: ReactNode;
   /** After a parent shares or unshares it, such as offering its attachments too (FR2-DOC-6). */
   onShared?: (shared: boolean) => void;
+  /** "Make a task" to prepare for it, due the day before (FR3-LINK-1, FR3-LINK-2). */
+  onMakeTask?: (prefill: TaskPrefill) => void;
+  /** "Make tasks from notes" (S-50, FR3-LINK-3), offered when the notes have text. */
+  onMakeTasksFromNotes?: (input: NotesInput) => void;
 };
 
 const DATE_FORMAT = { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' } as const;
@@ -68,6 +74,8 @@ export function EventDetailScreen({
   onTaken,
   attachments,
   onShared,
+  onMakeTask,
+  onMakeTasksFromNotes,
 }: EventDetailProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -348,6 +356,41 @@ export function EventDetailScreen({
           />
         ) : null}
 
+        {occurrence && (onMakeTask || onMakeTasksFromNotes) ? (
+          <View style={{ gap: theme.space[2] }}>
+            {onMakeTask ? (
+              <Button
+                variant="secondary"
+                label={t('tasks.makeTask')}
+                onPress={() =>
+                  onMakeTask({
+                    title: t('tasks.prefill.event', { title: event.title }),
+                    date: prepDate(occurrenceDay(occurrence, timeZone)),
+                    source: { kind: 'source.event', id: event.id },
+                    // Helpers can't see a private event's title (R3-ACC-2).
+                    privateSource: !event.shared,
+                  })
+                }
+                testID="event-make-task"
+              />
+            ) : null}
+            {onMakeTasksFromNotes && noteLines(event.notes).length ? (
+              <Button
+                variant="secondary"
+                label={t('tasks.fromNotes.open')}
+                onPress={() =>
+                  onMakeTasksFromNotes({
+                    eventId: event.id,
+                    notes: event.notes ?? '',
+                    eventDay: occurrenceDay(occurrence, timeZone),
+                  })
+                }
+                testID="event-tasks-from-notes"
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         {can.canEdit ? (
           <View style={{ gap: theme.space[2] }}>
             <Button
@@ -428,3 +471,11 @@ function Upsell({
 }
 
 const styles = StyleSheet.create({ grow: { flex: 1 } });
+
+/** The day an occurrence falls on in the household's timezone (R2-CAL-2). */
+function occurrenceDay(occurrence: Occurrence, timeZone: string): PlanDate {
+  return (
+    occurrence.startDate ??
+    todayIn(timeZone, new Date(occurrence.startsAt ?? occurrence.originalDate))
+  );
+}

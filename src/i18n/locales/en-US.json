@@ -193,6 +193,13 @@
       "label": "Planned meals for {{day}}: {{meals}}",
       "hint": "Opens this day in the plan"
     },
+    "tasks": {
+      "count_one": "{{count}} task due",
+      "count_other": "{{count}} tasks due",
+      "label_one": "{{count}} task due on {{day}}",
+      "label_other": "{{count}} tasks due on {{day}}",
+      "hint": "Opens this day in Tasks"
+    },
     "kinds": {
       "appointment": "Appointment",
       "childcare": "Childcare",
@@ -1969,8 +1976,16 @@
     "emptyFiltered": "No tasks here.",
     "allDone": "Everything is done.",
     "makeTask": "Make a task",
+    "fromNotes": {
+      "open": "Make tasks from notes",
+      "title": "Tasks from notes",
+      "hint": "Each line becomes a task due the day before. Untick any you don't need.",
+      "save_one": "Make {{count}} task",
+      "save_other": "Make {{count}} tasks"
+    },
     "prefill": {
       "item": "{{amount}} {{name}}",
+      "event": "Prepare for {{title}}",
       "document": "Renew a document"
     },
     "source": {
@@ -1980,7 +1995,13 @@
       "document": "From the vault",
       "checklist": "From a checklist",
       "gone": "{{source}}, no longer available",
+      "eventTitled": "From the calendar: {{title}}",
       "openHint": "Opens where this task came from"
+    },
+    "day": {
+      "chip": "Due: {{day}}",
+      "clear": "Show all tasks",
+      "empty": "Nothing due this day."
     },
     "filters": {
       "label": "Show tasks for",
@@ -2044,6 +2065,7 @@
       "shared": "Share with helpers",
       "sharedHint": "Family members and caregivers see it and can help.",
       "sharedAlways": "Your tasks are shared with the household.",
+      "privateSource": "This title comes from a private event. Helpers will see it, so edit it first if needed.",
       "repeat": "Repeat",
       "repeatModes": {
         "none": "Doesn't repeat",

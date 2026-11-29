@@ -391,7 +391,14 @@ export function TaskEditorSheet({
               testID="task-shared"
             />
           ) : null
-        ) : (
+        ) : null}
+        {isParent && isPremium && draft.shared && draft.privateSource ? (
+          // The title came from an event helpers can't see (FR3-LINK-2, R3-ACC-2).
+          <Text variant="caption" color="textSecondary" testID="task-private-source">
+            {t('tasks.editor.privateSource')}
+          </Text>
+        ) : null}
+        {isParent ? null : (
           <Text color="textSecondary" testID="task-shared-always">
             {t('tasks.editor.sharedAlways')}
           </Text>

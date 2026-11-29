@@ -1,0 +1,91 @@
+# X-02 (FR3-LINK-1 to FR3-LINK-3): a parent adds an appointment with two lines of notes, chooses
+# "make tasks from notes" and saves both lines; two tasks due the day before appear, each showing
+# "From the calendar" on task detail. A helper who can't see the event is covered by the unit
+# tests (R3-ACC-2). Needs the local stack; see the Testing section of README.md.
+appId: ${APP_ID || 'com.myparentmanager'}
+tags:
+  - backend
+---
+- runFlow: subflows/create-household.yaml
+- tapOn:
+    id: tab-calendar
+- extendedWaitUntil:
+    visible:
+      id: calendar-empty-state
+    timeout: 10000
+- tapOn:
+    id: calendar-add
+- extendedWaitUntil:
+    visible:
+      id: event-title
+    timeout: 10000
+- inputText: Pediatrician
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-notes
+    centerElement: true
+- tapOn:
+    id: event-notes
+- inputText: bring the red book
+- pressKey: Enter
+- inputText: list questions
+- hideKeyboard
+- tapOn:
+    id: event-save
+- extendedWaitUntil:
+    notVisible:
+      id: event-title
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: calendar-event-.*
+- tapOn:
+    id: calendar-event-.*
+- extendedWaitUntil:
+    visible:
+      id: event-detail-when
+    timeout: 10000
+# S-50: both lines start ticked; save them as two tasks.
+- scrollUntilVisible:
+    element:
+      id: event-tasks-from-notes
+    centerElement: true
+- tapOn:
+    id: event-tasks-from-notes
+- extendedWaitUntil:
+    visible:
+      id: tasks-from-notes-line-1
+    timeout: 10000
+- assertVisible:
+    id: tasks-from-notes-line-0
+    text: .*bring the red book.*
+- assertVisible:
+    id: tasks-from-notes-save
+    text: Make 2 tasks
+- tapOn:
+    id: tasks-from-notes-save
+- extendedWaitUntil:
+    notVisible:
+      id: tasks-from-notes
+    timeout: 10000
+# The event is today, so the tasks were due yesterday: both are overdue.
+- tapOn:
+    id: tab-tasks
+- extendedWaitUntil:
+    visible:
+      id: tasks-overdue-1
+    timeout: 10000
+- assertVisible:
+    id: tasks-overdue-0
+    text: .*(bring the red book|list questions).*
+- tapOn:
+    id: tasks-overdue-0
+- extendedWaitUntil:
+    visible:
+      id: task-detail-source
+    timeout: 10000
+- assertVisible:
+    id: task-detail-source
+    text: .*From the calendar.*Pediatrician.*
+- runFlow: subflows/sign-out.yaml
