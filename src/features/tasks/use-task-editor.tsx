@@ -69,8 +69,9 @@ export function useTaskEditor({
   const members = useCalendarMembers(householdId);
   const { tasks } = useTaskRows();
   const { freeChores } = useTaskLimits();
-  // Live chores toward the free cap (FR3-CHORE-7); the server counts them too.
-  const chores = tasks.filter(isChore).length;
+  // Running chores toward the free cap; paused ones don't count (FR3-CHORE-7). The server
+  // counts them too.
+  const chores = tasks.filter((row) => isChore(row) && !row.paused).length;
   const [stored, setStored, clear] = useDraftState<Stored>(draftKey, {
     open: false,
     draft: null,

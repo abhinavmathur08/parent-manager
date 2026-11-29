@@ -248,4 +248,13 @@ describe('chores in S-45 (FR3-CHORE-1, FR3-CHORE-4, FR3-CHORE-7)', () => {
     expect(screen.queryByTestId('task-shared-premium')).toBeNull();
     await helper.unmount();
   });
+
+  it("doesn't count paused chores toward the free cap (FR3-CHORE-7)", async () => {
+    mockTasks = [chore('a'), chore('b'), { ...chore('c'), paused: true }];
+    const view = await show();
+    await addChore('Water the plants');
+    expect(screen.queryByTestId('task-repeat-capped')).toBeNull();
+    expect(screen.getByTestId('task-repeat-schedule')).toBeOnTheScreen();
+    await view.unmount();
+  });
 });

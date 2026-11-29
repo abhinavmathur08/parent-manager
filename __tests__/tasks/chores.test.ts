@@ -33,6 +33,11 @@ const task = (over: Partial<TaskRow> = {}): TaskRow => ({
   done_by: null,
   created_by: null,
   updated_by: null,
+  lapsed_at: null,
+  lapse_turn_user_id: null,
+  paused: false,
+  paused_at: null,
+  resume_on: null,
   ...over,
 });
 
@@ -377,5 +382,88 @@ describe('performance (NFR3-PERF-2)', () => {
     });
     expect(Math.min(...times)).toBeLessThan(50);
     expect(run().length).toBeGreaterThan(30 * 12);
+  });
+});
+
+describe('a lapse, from the server marks (FR3-CHORE-6)', () => {
+  const daily = task({ repeat: { freq: 'daily' } });
+  // Lapsed on Tuesday 2026-11-10, mid-morning in New York.
+  const lapsedAt = '2026-11-10T15:00:00Z';
+
+  it("stops a rotation on the server's turn, a helper's going to the first parent", () => {
+    const turns = task({
+      repeat: { freq: 'daily' },
+      rotation_user_ids: ['nanny', 'a', 'b'],
+      assignee_user_id: 'a',
+      lapsed_at: lapsedAt,
+      // The nanny's turn at the lapse went to the first parent in the rotation (decided 2026-11-29).
+      lapse_turn_user_id: 'a',
+    });
+    const rows = [done('2026-11-09', 'b', '2026-11-09T15:00:00Z')];
+    expect(nextOpenOccurrence(turns, rows, ctx)?.assigneeUserId).toBe('a');
+    // Completions after the lapse don't pass the turn on.
+    const after = [...rows, done('2026-11-12', 'a', '2026-11-12T15:00:00Z')];
+    const range = { ...ctx, from: '2026-11-18', to: '2026-11-20' };
+    expect(expandChore(turns, after, range).map((o) => o.assigneeUserId)).toEqual(['a', 'a', 'a']);
+    // A rotation with no parent left is anyone's.
+    expect(
+      nextOpenOccurrence({ ...turns, lapse_turn_user_id: null }, rows, ctx)?.assigneeUserId,
+    ).toBeNull();
+    // With Premium back the marks are cleared and turns go on from the last done.
+    expect(
+      nextOpenOccurrence({ ...turns, lapsed_at: null, lapse_turn_user_id: null }, after, ctx)
+        ?.assigneeUserId,
+    ).toBe('b');
+  });
+
+  it("keeps a paused chore's occurrence open at the lapse, and no later ones", () => {
+    const paused = { ...daily, lapsed_at: lapsedAt, paused: true, paused_at: lapsedAt };
+    const rows = [done('2026-11-08', null, '2026-11-08T15:00:00Z')];
+    expect(nextOpenOccurrence(paused, rows, ctx)?.originalDate).toBe('2026-11-10');
+    expect(
+      dates(expandChore(paused, rows, { ...ctx, from: '2026-11-01', to: '2026-11-30' })),
+    ).toEqual(['2026-11-08', '2026-11-10']);
+    // Done after the lapse: nothing more, and the Tasks tab counts it as done.
+    const closed = [...rows, done('2026-11-10', null, '2026-11-15T15:00:00Z')];
+    expect(nextOpenOccurrence(paused, closed, ctx)).toBeNull();
+    expect(
+      dates(expandChore(paused, closed, { ...ctx, from: '2026-11-01', to: '2026-11-30' })),
+    ).toEqual(['2026-11-08', '2026-11-10']);
+    // A skip not yet back from the server counts as now.
+    expect(nextOpenOccurrence(paused, [row('2026-11-10', { skipped: true })], ctx)).toBeNull();
+  });
+
+  it('keeps the occurrence held while paused when it resumes, if still undone', () => {
+    // Paused on the 10th with the 10th open; resumed on the 18th.
+    const resumed = { ...daily, paused_at: lapsedAt, resume_on: '2026-11-18' };
+    const rows = [done('2026-11-08', null, '2026-11-08T15:00:00Z')];
+    expect(nextOpenOccurrence(resumed, rows, ctx)?.originalDate).toBe('2026-11-10');
+    // The ones missed while paused (11th to 17th) don't come back.
+    expect(
+      dates(expandChore(resumed, rows, { ...ctx, from: '2026-11-01', to: '2026-11-20' })),
+    ).toEqual(['2026-11-08', '2026-11-10', '2026-11-18', '2026-11-19', '2026-11-20']);
+    // Once it's done, the chore goes on from the resume day.
+    const closed = [...rows, done('2026-11-10', null, '2026-11-18T16:00:00Z')];
+    expect(nextOpenOccurrence(resumed, closed, ctx)?.originalDate).toBe('2026-11-18');
+    // Done while paused: nothing is held.
+    const doneWhilePaused = [...rows, done('2026-11-10', null, '2026-11-12T15:00:00Z')];
+    expect(nextOpenOccurrence(resumed, doneWhilePaused, ctx)?.originalDate).toBe('2026-11-18');
+  });
+
+  it('resumes from the resume day, never with occurrences missed while paused', () => {
+    const rows = [done('2026-11-05')];
+    expect(nextOpenOccurrence(daily, rows, ctx)?.originalDate).toBe('2026-11-18');
+    const resumed = { ...daily, resume_on: '2026-11-20' };
+    expect(nextOpenOccurrence(resumed, rows, ctx)?.originalDate).toBe('2026-11-20');
+    expect(
+      nextOpenOccurrence({ ...monThu, resume_on: '2026-11-18' }, [done('2026-11-05')], ctx)
+        ?.originalDate,
+    ).toBe('2026-11-19');
+    // After-done chores come back on the resume day.
+    const kettle = { ...everyThree, resume_on: '2026-11-18' };
+    expect(nextOpenOccurrence(everyThree, [done('2026-11-02')], ctx)?.originalDate).toBe(
+      '2026-11-05',
+    );
+    expect(nextOpenOccurrence(kettle, [done('2026-11-02')], ctx)?.originalDate).toBe('2026-11-18');
   });
 });

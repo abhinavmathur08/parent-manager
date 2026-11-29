@@ -10,6 +10,7 @@ import { Text } from '@/components/text';
 import { Toast } from '@/components/toast';
 import { wallInstant } from '@/features/calendar/editor';
 import { useCalendarMembers } from '@/features/calendar/use-members';
+import { usePremiumSheet } from '@/features/subscription/premium-sheet';
 import { useUndoable } from '@/features/planner/use-undoable';
 import { todayIn, toDate, type WeekStart } from '@/features/planner/week';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,7 +19,7 @@ import type { SyncRow } from '@/lib/sync/types';
 
 import { AssignSheet } from './assign-sheet';
 import { useTaskRows } from './data';
-import { nextOpenOccurrence } from './chores';
+import { isPaused, isRotationStopped, nextOpenOccurrence } from './chores';
 import { dueLabel, repeatLabel, taskTitle } from './labels';
 import { ChoreScopeSheet } from './scope-sheet';
 import { sourceLabelKey } from './sources';
@@ -61,6 +62,7 @@ export function TaskDetailScreen({
   const { tasks, occurrences, loading } = useTaskRows();
   const members = useCalendarMembers(household.id);
   const writes = useTaskWrites(userId);
+  const { openPremiumSheet } = usePremiumSheet();
   const [assigning, setAssigning] = useState(false);
   /** A chore's edit or delete asks "this occurrence" or the whole chore (FR3-CHORE-5). */
   const [scoping, setScoping] = useState<'edit' | 'delete' | null>(null);
@@ -219,6 +221,24 @@ export function TaskDetailScreen({
               value={t('tasks.detail.rotation', { members: rotation })}
               testID="task-detail-rotation"
             />
+          ) : null}
+          {chore && (isPaused(task) || isRotationStopped(task)) ? (
+            // What a lapse left of the chore (FR3-CHORE-6), and Premium to restart it.
+            <View style={{ gap: theme.space[2] }} testID="task-detail-lapse">
+              <Text color="textSecondary">
+                {t(isPaused(task) ? 'tasks.detail.paused' : 'tasks.detail.turnsStopped')}
+              </Text>
+              {isParent ? (
+                <Button
+                  variant="secondary"
+                  label={t('tasks.editor.seePremium')}
+                  onPress={() =>
+                    openPremiumSheet(isPaused(task) ? 'recurring_chore' : 'chore_rotation')
+                  }
+                  testID="task-detail-lapse-premium"
+                />
+              ) : null}
+            </View>
           ) : null}
           {task.source_kind && source ? (
             <SourceRow

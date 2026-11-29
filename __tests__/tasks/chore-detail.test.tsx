@@ -20,6 +20,10 @@ jest.mock('@/features/household/members', () => ({
 }));
 const mockTrack = jest.fn();
 jest.mock('@/lib/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
+const mockOpenPremium = jest.fn();
+jest.mock('@/features/subscription/premium-sheet', () => ({
+  usePremiumSheet: () => ({ openPremiumSheet: mockOpenPremium }),
+}));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -216,5 +220,42 @@ describe('a chore on S-46 (FR3-CHORE-1, FR3-CHORE-3, FR3-CHORE-4, FR3-TASK-8)', 
       occurrenceId('t1', '2026-11-19'),
       expect.objectContaining({ assignee_user_id: 'me' }),
     );
+  });
+});
+
+describe('a chore after a lapse (FR3-CHORE-6)', () => {
+  it('keeps the turn it had, and offers Premium to restart turns', async () => {
+    mockRows.tasks = [
+      { ...chore, lapsed_at: '2026-11-17T15:00:00Z', lapse_turn_user_id: 'sam', paused: false },
+    ];
+    const view = await show();
+    // The server stopped turns on Sam's; it stays Sam's.
+    expect(screen.getByTestId('task-detail-assignee')).toHaveTextContent(/Sam/);
+    expect(screen.getByTestId('task-detail-lapse')).toHaveTextContent(/Turns are paused on Free/);
+    await fireEvent.press(screen.getByTestId('task-detail-lapse-premium'));
+    expect(mockOpenPremium).toHaveBeenCalledWith('chore_rotation');
+    await view.unmount();
+  });
+
+  it('says a paused chore keeps its open one, and offers Premium for the rest', async () => {
+    mockRows.tasks = [
+      {
+        ...chore,
+        lapsed_at: '2026-11-17T15:00:00Z',
+        lapse_turn_user_id: 'sam',
+        paused: true,
+        paused_at: '2026-11-17T15:00:00Z',
+      },
+    ];
+    mockRows.task_occurrences = [
+      occurrence('2026-11-16', { skipped: true, skipped_at: '2026-11-16T20:00:00Z' }),
+    ];
+    const view = await show();
+    expect(screen.getByTestId('task-detail-lapse')).toHaveTextContent(/Paused while/);
+    // Thursday's was open at the lapse, so it stays.
+    expect(screen.getByTestId('task-detail-due')).toHaveTextContent(/tomorrow/i);
+    await fireEvent.press(screen.getByTestId('task-detail-lapse-premium'));
+    expect(mockOpenPremium).toHaveBeenCalledWith('recurring_chore');
+    await view.unmount();
   });
 });
