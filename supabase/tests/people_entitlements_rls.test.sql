@@ -156,7 +156,7 @@ select throws_ok(
 select throws_ok(
   $$update public.household_people set household_id = '00000000-0000-0000-0000-00000000000b'
     where id = 'aaaaaaaa-1111-0000-0000-000000000001'$$,
-  '23514', null, 'parent: cannot move a person into household B');
+  '42501', null, 'parent: cannot move a person into household B (SR3-H1: refused before any other trigger)');
 select throws_ok(
   $$insert into public.app_config (key, value) values ('x', '1')$$, '42501', null,
   'parent: cannot write app config');
