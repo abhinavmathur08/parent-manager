@@ -153,8 +153,9 @@ tags:
 - extendedWaitUntil:
     visible:
       id: task-detail-lapse
-      text: .*Paused.*
     timeout: 30000
+- assertVisible:
+    text: Paused while.*
 - tapOn:
     id: task-detail-lapse-premium
 - extendedWaitUntil:
