@@ -15,6 +15,7 @@ import type { TopBarAction } from '@/components/top-bar';
 import { todayIn, toDate, type PlanDate, type WeekStart } from '@/features/planner/week';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
+import { TasksDueRow, useCalendarTaskCounts } from '@/features/tasks/calendar-row';
 import { formatDate, type AppLocale } from '@/i18n';
 import { track } from '@/lib/analytics';
 
@@ -49,6 +50,8 @@ export type AgendaScreenProps = {
   onOpen?: (item: AgendaItem) => void;
   /** Opens the Plan tab on a day, from its meals row (FR2-CAL-5). */
   onOpenMeals?: (date: PlanDate) => void;
+  /** Opens the Tasks tab on a day, from its tasks row (FR3-LINK-7). */
+  onOpenTasks?: (date: PlanDate) => void;
   /** The screen's main action, at the bottom, such as "Add an event" (S-37). */
   footer?: ReactNode;
   headerActions?: readonly [TopBarAction] | readonly [TopBarAction, TopBarAction];
@@ -80,6 +83,7 @@ export function AgendaScreen({
   userId = null,
   onOpen,
   onOpenMeals,
+  onOpenTasks,
   footer,
   headerActions,
 }: AgendaScreenProps) {
@@ -92,6 +96,7 @@ export function AgendaScreen({
   const [days, setDays] = useState(AGENDA_DAYS);
   const { events, exceptions, loading } = useCalendarRows();
   const meals = useCalendarMeals();
+  const taskCounts = useCalendarTaskCounts(timeZone, household.weekStart);
   const timeOf = useTimeOf(locale, timeZone);
   const takingOf = useTakingName(household.id, userId);
   const { fontScale } = useWindowDimensions();
@@ -136,10 +141,17 @@ export function AgendaScreen({
     stacked: largestText,
     onOpen,
     onOpenMeals,
+    onOpenTasks,
   };
 
-  // Planned meals are on the calendar too (FR2-CAL-5), so they keep the agenda's days.
-  const isEmpty = !loading && events.length === 0 && meals.size === 0 && view === 'agenda';
+  // Planned meals and tasks are on the calendar too (FR2-CAL-5, FR3-LINK-7), so they keep the
+  // agenda's days.
+  const isEmpty =
+    !loading &&
+    events.length === 0 &&
+    meals.size === 0 &&
+    taskCounts.size === 0 &&
+    view === 'agenda';
 
   return (
     <View style={styles.grow}>
@@ -201,6 +213,12 @@ export function AgendaScreen({
                   meals={meals.get(day.date)}
                   locale={locale}
                   onOpen={onOpenMeals}
+                />
+                <TasksDueRow
+                  date={day.date}
+                  count={taskCounts.get(day.date)}
+                  locale={locale}
+                  onOpen={onOpenTasks}
                 />
                 {day.items.length === 0 ? (
                   <Text color="textSecondary" testID="calendar-nothing-today">

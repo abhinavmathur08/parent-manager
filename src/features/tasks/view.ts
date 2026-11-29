@@ -159,3 +159,42 @@ export function buildTaskView(tasks: readonly TaskRow[], options: TaskViewOption
   view.later = days(later);
   return view;
 }
+
+/**
+ * Only the items due on one day (FR3-LINK-7): the Tasks tab opened from a Calendar day, and that
+ * day's count there. A chore counts on the day of the occurrence its row stands for.
+ */
+export function onlyDay(view: TaskView, day: PlanDate): TaskView {
+  const keep = (items: TaskItem[]) => items.filter((item) => item.date === day);
+  const days = (list: TaskDay[]) =>
+    list.map((d) => ({ date: d.date, items: keep(d.items) })).filter((d) => d.items.length);
+  const next: TaskView = {
+    overdue: keep(view.overdue),
+    today: keep(view.today),
+    upcoming: days(view.upcoming),
+    later: days(view.later),
+    anytime: [],
+    done: keep(view.done),
+    total: 0,
+  };
+  next.total =
+    next.overdue.length +
+    next.today.length +
+    next.upcoming.reduce((n, d) => n + d.items.length, 0) +
+    next.later.reduce((n, d) => n + d.items.length, 0) +
+    next.done.length;
+  return next;
+}
+
+/** Each day's count of open items, as the Tasks tab shows them (FR3-LINK-7). */
+export function openCountsByDate(view: TaskView): Map<PlanDate, number> {
+  const counts = new Map<PlanDate, number>();
+  const add = (item: TaskItem) => {
+    if (item.date && !item.done) counts.set(item.date, (counts.get(item.date) ?? 0) + 1);
+  };
+  view.overdue.forEach(add);
+  view.today.forEach(add);
+  view.upcoming.forEach((d) => d.items.forEach(add));
+  view.later.forEach((d) => d.items.forEach(add));
+  return counts;
+}

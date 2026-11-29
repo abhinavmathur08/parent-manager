@@ -15,7 +15,7 @@ import { householdTimeZone } from '@/features/calendar/agenda';
 import { useCalendarMembers } from '@/features/calendar/use-members';
 import type { Member } from '@/features/household/members';
 import { useUndoable } from '@/features/planner/use-undoable';
-import { todayIn, type WeekStart } from '@/features/planner/week';
+import { todayIn, type PlanDate, type WeekStart } from '@/features/planner/week';
 import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/lib/analytics';
@@ -27,7 +27,7 @@ import { useTaskLimits } from './limits';
 import { ChoreScopeSheet } from './scope-sheet';
 import { isChore, type TaskRow as TaskRowData } from './tables';
 import { TaskRow } from './task-row';
-import { buildTaskView, type TaskFilter, type TaskItem } from './view';
+import { buildTaskView, onlyDay, type TaskFilter, type TaskItem } from './view';
 import { useTaskDeleteRequests } from './task-events';
 import { useTaskWrites } from './writes';
 
@@ -36,6 +36,10 @@ export type TasksScreenProps = {
   userId: string | null;
   isParent: boolean;
   isPremium: boolean;
+  /** Shows only the tasks due on this day, opened from the Calendar tab (FR3-LINK-7). */
+  day?: PlanDate | null;
+  /** Clears `day`, back to every task. */
+  onClearDay?: () => void;
   /** Opens task detail (S-46). */
   onOpen?: (taskId: string) => void;
   /** Trailing header actions. */
@@ -73,6 +77,8 @@ export function TasksScreen({
   userId,
   isParent,
   isPremium,
+  day = null,
+  onClearDay,
   onOpen,
   headerActions,
   footer,
@@ -99,7 +105,7 @@ export function TasksScreen({
   const undoable = useUndoable(failed);
 
   // The React Compiler memoizes this.
-  const view = buildTaskView(tasks, {
+  const built = buildTaskView(tasks, {
     filter,
     userId,
     timeZone,
@@ -108,6 +114,8 @@ export function TasksScreen({
     occurrences,
     weekStart: household.weekStart,
   });
+  // Opened on a day from the Calendar tab (FR3-LINK-7): only what's due that day.
+  const view = day ? onlyDay(built, day) : built;
 
   useFocusEffect(
     useCallback(() => {
@@ -270,6 +278,14 @@ export function TasksScreen({
               }
             />
           ))}
+          {day ? (
+            <Chip
+              label={t('tasks.day.chip', { day: dayLabel(day, today, locale) })}
+              selected
+              onPress={() => onClearDay?.()}
+              testID="tasks-day"
+            />
+          ) : null}
         </View>
 
         {suggestion}
@@ -277,7 +293,13 @@ export function TasksScreen({
         {!loading && view.total === 0 ? (
           <EmptyState
             icon="tasks"
-            message={t(filter.kind === 'everyone' ? 'tasks.empty' : 'tasks.emptyFiltered')}
+            message={t(
+              day
+                ? 'tasks.day.empty'
+                : filter.kind === 'everyone'
+                  ? 'tasks.empty'
+                  : 'tasks.emptyFiltered',
+            )}
             testID="tasks-empty"
           />
         ) : null}

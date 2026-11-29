@@ -193,6 +193,13 @@
       "label": "Planned meals for {{day}}: {{meals}}",
       "hint": "Opens this day in the plan"
     },
+    "tasks": {
+      "count_one": "{{count}} task due",
+      "count_other": "{{count}} tasks due",
+      "label_one": "{{count}} task due on {{day}}",
+      "label_other": "{{count}} tasks due on {{day}}",
+      "hint": "Opens this day in Tasks"
+    },
     "kinds": {
       "appointment": "Appointment",
       "childcare": "Childcare",
@@ -1980,6 +1987,11 @@
       "checklist": "From a checklist",
       "gone": "{{source}}, no longer available",
       "openHint": "Opens where this task came from"
+    },
+    "day": {
+      "chip": "Due: {{day}}",
+      "clear": "Show all tasks",
+      "empty": "Nothing due this day."
     },
     "filters": {
       "label": "Show tasks for",
