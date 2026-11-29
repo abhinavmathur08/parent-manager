@@ -1765,6 +1765,11 @@
         "title": "Someone left your household",
         "body": "Open members to see who's in your household."
       },
+      "member_tasks_unassigned": {
+        "title": "Tasks need someone new",
+        "body_one": "Someone who left had {{count}} open task. It's now unassigned or out of their rotation.",
+        "body_other": "Someone who left had {{count}} open tasks. They're now unassigned or out of their rotation."
+      },
       "event_changed": {
         "title": "The calendar changed",
         "body": "An event in the next two weeks was added, moved or cancelled. Open the calendar to see it."

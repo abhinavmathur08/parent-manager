@@ -134,7 +134,7 @@ Analytics and offline conventions are spec.md section 3.0. Event properties neve
 
 **Edge cases**
 
-- **An assignee who leaves or is removed:** their open tasks become unassigned, and parents get one inbox entry listing the count (PROPOSED). Done tasks keep "former member" (FR-PRIV-3).
+- **An assignee who leaves, is removed or deletes their account:** their open tasks become unassigned, and parents get one inbox entry listing the count. Done tasks keep "former member" (FR-PRIV-3). Decided readings (2026-11-29): the count covers tasks unassigned plus chores whose rotation changed; a rotation left with one member becomes that member's chore rather than unassigned; and deleting an account also sends the other members the same "a member left" entry as leaving or removal, with fixed copy and no name.
 - **A due date in the past** is allowed and shows as overdue.
 - **Daylight-saving change:** a task due at 18:00 stays at 18:00 local time in the household's timezone.
 
