@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(29);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -60,8 +60,9 @@ update public.household_entitlements set tier = 'premium';
 -- Five chores, created in order; the second rotates P1 and the caregiver. A shared one-off task,
 -- a done occurrence and a saved template.
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
-insert into public.tasks (id, household_id, title, due_date, repeat) values
-  ('aaaaaaaa-7777-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'c1 Bins', '2026-12-01', '{"freq": "monthly"}');
+insert into public.tasks (id, household_id, title, due_date, repeat, rotation_user_ids) values
+  ('aaaaaaaa-7777-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'c1 Bins', '2026-12-01', '{"freq": "monthly"}',
+   array['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002']::uuid[]);
 insert into public.tasks (id, household_id, title, due_date, repeat, rotation_user_ids) values
   ('aaaaaaaa-7777-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000a', 'c2 Bath', '2026-12-01', '{"freq": "daily"}',
    array['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000003']::uuid[]);
@@ -75,6 +76,8 @@ insert into public.tasks (id, household_id, title, shared) values
   ('aaaaaaaa-7777-0000-0000-000000000006', '00000000-0000-0000-0000-00000000000a', 'x Shared', true);
 insert into public.task_occurrences (id, household_id, task_id, original_date, assignee_user_id, done) values
   (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-7777-0000-0000-000000000002',
+   '2026-12-01', 'aaaaaaaa-0000-0000-0000-000000000001', true),
+  (gen_random_uuid(), '00000000-0000-0000-0000-00000000000a', 'aaaaaaaa-7777-0000-0000-000000000001',
    '2026-12-01', 'aaaaaaaa-0000-0000-0000-000000000001', true);
 insert into public.task_templates (id, household_id, name) values
   ('aaaaaaaa-4444-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'Weekend away');
@@ -100,6 +103,16 @@ select is(
   (select rotation_user_ids from public.tasks where id = 'aaaaaaaa-7777-0000-0000-000000000002'),
   array['aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000003']::uuid[],
   'the stopped rotation is kept');
+-- Each stopped rotation keeps the turn it had: P1 did c1's last, so it's P2's. c2's turn was the
+-- caregiver's, who loses access on Free, so it goes to the first parent (decided 2026-11-29).
+select is((select lapse_turn_user_id from public.tasks where id = 'aaaaaaaa-7777-0000-0000-000000000001'),
+  'aaaaaaaa-0000-0000-0000-000000000002'::uuid, 'a stopped rotation keeps the turn it had');
+select is((select lapse_turn_user_id from public.tasks where id = 'aaaaaaaa-7777-0000-0000-000000000002'),
+  'aaaaaaaa-0000-0000-0000-000000000001'::uuid, 'a helper''s turn goes to the first parent in the rotation');
+select is(tests.chores('lapse_turn_user_id is null and (repeat is not null or after_done_days is not null)'),
+  array['c3 Kettle', 'c4 Sheets', 'c5 Plants'], 'chores without a rotation have no stopped turn');
+select is(tests.chores('paused_at is not null'), array['c4 Sheets', 'c5 Plants'],
+  'paused chores record when they paused');
 select is((select lapsed_at from public.tasks where id = 'bbbbbbbb-7777-0000-0000-000000000001'), null,
   'another household''s chores are untouched');
 
@@ -108,7 +121,7 @@ select is((select count(*)::int from public.tasks
   where household_id = '00000000-0000-0000-0000-00000000000a' and deleted_at is null), 6,
   'no task is deleted');
 select is((select count(*)::int from public.task_occurrences
-  where household_id = '00000000-0000-0000-0000-00000000000a' and deleted_at is null), 1,
+  where household_id = '00000000-0000-0000-0000-00000000000a' and deleted_at is null), 2,
   'no occurrence is deleted');
 select is((select count(*)::int from public.task_templates
   where household_id = '00000000-0000-0000-0000-00000000000a'), 1, 'the saved template is kept');
@@ -127,12 +140,14 @@ select is_empty($$select id from public.tasks$$, 'the caregiver sees no tasks af
 
 -- Clients can't change the marks.
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000001');
-update public.tasks set paused = false, lapsed_at = null, resume_on = '2020-01-01'
+update public.tasks set paused = false, lapsed_at = null, paused_at = null, resume_on = '2020-01-01',
+  lapse_turn_user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
 where id = 'aaaaaaaa-7777-0000-0000-000000000004';
 select ok(
-  (select paused and lapsed_at is not null and resume_on is null from public.tasks
+  (select paused and lapsed_at is not null and paused_at is not null and resume_on is null
+     and lapse_turn_user_id is null from public.tasks
    where id = 'aaaaaaaa-7777-0000-0000-000000000004'),
-  'a parent can''t unpause a chore or set its resume date');
+  'a parent can''t unpause a chore, set its resume date or its stopped turn');
 insert into public.tasks (id, household_id, title, paused, lapsed_at, resume_on) values
   ('aaaaaaaa-7777-0000-0000-000000000007', '00000000-0000-0000-0000-00000000000a', 'Sneaky', true, now(), '2020-01-01');
 select ok(
@@ -189,6 +204,10 @@ select is(
 select is(
   (select resume_on from public.tasks where id = 'aaaaaaaa-7777-0000-0000-000000000003'), null,
   'a chore that kept running has no resume date');
+select ok(
+  (select paused_at is not null and lapse_turn_user_id is null from public.tasks
+   where id = 'aaaaaaaa-7777-0000-0000-000000000005'),
+  'a resumed chore keeps when it paused, so its held occurrence can stay (decided 2026-11-29)');
 
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000003');
 select is((select array_agg(title order by title) from public.tasks), array['c2 Bath', 'x Shared'],
