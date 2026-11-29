@@ -40,6 +40,10 @@ jest.mock('@/features/subscription/entitlement', () => ({
 }));
 const mockTrack = jest.fn();
 jest.mock('@/lib/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
+const mockOpenPremium = jest.fn();
+jest.mock('@/features/subscription/premium-sheet', () => ({
+  usePremiumSheet: () => ({ openPremiumSheet: mockOpenPremium }),
+}));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -79,6 +83,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2026-11-18T17:00:00Z'), advanceTimers: true });
   mockInsert.mockClear();
   mockTrack.mockClear();
+  mockOpenPremium.mockClear();
   mockPremium = false;
   mockTasks = [];
 });
@@ -204,6 +209,43 @@ describe('chores in S-45 (FR3-CHORE-1, FR3-CHORE-4, FR3-CHORE-7)', () => {
     const helper = await show(false);
     await fireEvent.press(screen.getByTestId('open'));
     expect(screen.queryByTestId('task-repeat-none')).toBeNull();
+    await helper.unmount();
+  });
+
+  it('opens the Premium sheet from each Free gate, keeping the draft (FR3-PAY-1)', async () => {
+    mockTasks = [chore('a'), chore('b'), chore('c')];
+    const view = await show();
+    await addChore('Water the plants');
+    await fireEvent.press(screen.getByTestId('task-repeat-premium'));
+    expect(mockOpenPremium).toHaveBeenLastCalledWith('recurring_chore', { afterSheet: true });
+    // The editor closed for the sheet; opening it again brings the draft back.
+    await fireEvent.press(screen.getByTestId('open'));
+    expect(screen.getByTestId('task-title')).toHaveProp('value', 'Water the plants');
+    await fireEvent.press(screen.getByTestId('task-shared-premium'));
+    expect(mockOpenPremium).toHaveBeenLastCalledWith('helper_tasks', { afterSheet: true });
+    await view.unmount();
+
+    mockTasks = [];
+    const turns = await show();
+    await addChore('Bins');
+    await fireEvent.press(screen.getByTestId('task-repeat-schedule'));
+    await fireEvent.press(screen.getByTestId('task-turns-premium'));
+    expect(mockOpenPremium).toHaveBeenLastCalledWith('chore_rotation', { afterSheet: true });
+    await turns.unmount();
+  });
+
+  it('shows no Premium prompts on Premium or to helpers', async () => {
+    mockPremium = true;
+    const premium = await show();
+    await addChore('Bins');
+    expect(screen.queryByTestId('task-shared-premium')).toBeNull();
+    expect(screen.getByTestId('task-shared')).toBeOnTheScreen();
+    await premium.unmount();
+
+    mockPremium = false;
+    const helper = await show(false);
+    await fireEvent.press(screen.getByTestId('open'));
+    expect(screen.queryByTestId('task-shared-premium')).toBeNull();
     await helper.unmount();
   });
 });

@@ -51,6 +51,11 @@ export const PAYWALL_TRIGGERS = [
   'documents',
   'document_share',
   'caregiver_calendar',
+  'recurring_chore',
+  'chore_rotation',
+  'task_template',
+  'task_insights',
+  'helper_tasks',
 ] as const;
 const productPeriod = oneOf('monthly', 'annual');
 

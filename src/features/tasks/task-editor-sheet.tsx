@@ -52,13 +52,16 @@ export type TaskEditorSheetProps = {
    */
   choreCap?: { reached: boolean; limit: number };
   /**
-   * Opens the Premium sheet (M-05, FR3-PAY-1). Until then a Free household sees a note at the
-   * cap, and rotation is hidden on Free, as "share with helpers" is.
+   * Opens the Premium sheet (FR3-PAY-1): a repeat past the free cap, turns, or sharing with
+   * helpers on Free. Without it a Free household sees only the cap's note.
    */
-  onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
+  onPremium?: (trigger: TaskPremiumTrigger) => void;
   /** The sheet's title: "New task" unless editing. */
   heading?: string;
 };
+
+/** The Premium sheet's triggers in the task editor (FR3-PAY-1). */
+export type TaskPremiumTrigger = 'recurring_chore' | 'chore_rotation' | 'helper_tasks';
 
 const EPOCH = '1970-01-01';
 const DUES = ['none', 'date', 'time'] as const;
@@ -389,6 +392,14 @@ export function TaskEditorSheet({
               value={draft.shared}
               onValueChange={(shared) => set({ shared })}
               testID="task-shared"
+            />
+          ) : onPremium ? (
+            // On Free, sharing with helpers opens the Premium sheet (FR3-TASK-2, `helper_tasks`).
+            <Button
+              variant="secondary"
+              label={t('tasks.editor.sharedPremium')}
+              onPress={() => onPremium('helper_tasks')}
+              testID="task-shared-premium"
             />
           ) : null
         ) : null}

@@ -80,7 +80,20 @@ describe('S-32 Premium sheet (FR-PAY-4)', () => {
     expect(screen.getByTestId('premium-benefit-seats')).toBeOnTheScreen();
     expect(benefitsFor('caregiver_invite')).toEqual({
       lead: 'seats',
-      others: ['ai', 'templates', 'history', 'reminders', 'busy_meals', 'documents', 'sharing'],
+      others: [
+        'ai',
+        'templates',
+        'history',
+        'reminders',
+        'busy_meals',
+        'documents',
+        'sharing',
+        'chores',
+        'rotation',
+        'task_templates',
+        'insights',
+        'helper_tasks',
+      ],
     });
     expect(benefitsFor('ai_allowance').lead).toBe('ai');
     expect(benefitsFor('reminders').lead).toBe('reminders');
@@ -101,8 +114,13 @@ describe('S-32 Premium sheet (FR-PAY-4)', () => {
     ['documents', 'documents', /Room for every document/],
     ['document_share', 'sharing', /Share with family and caregivers/],
     ['caregiver_calendar', 'sharing', /Share with family and caregivers/],
+    ['recurring_chore', 'chores', /Unlimited recurring chores/],
+    ['chore_rotation', 'rotation', /Take turns on chores/],
+    ['task_template', 'task_templates', /Saved task templates/],
+    ['task_insights', 'insights', /Who's carrying what, over time/],
+    ['helper_tasks', 'helper_tasks', /Tasks for family and caregivers/],
   ] as const)(
-    'opens from %s with its benefit first (FR2-PAY-1)',
+    'opens from %s with its benefit first (FR2-PAY-1, FR3-PAY-1)',
     async (trigger, benefit, title) => {
       await renderSheet(trigger);
       const cards = screen.getAllByTestId(/^premium-benefit-/);

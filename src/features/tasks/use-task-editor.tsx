@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { useCalendarMembers } from '@/features/calendar/use-members';
 import { todayIn } from '@/features/planner/week';
 import { useEntitlement } from '@/features/subscription/entitlement';
+import { usePremiumSheet } from '@/features/subscription/premium-sheet';
 import { useDraftState } from '@/hooks/use-draft-state';
 import { track } from '@/lib/analytics';
 import { useSyncWriter } from '@/lib/sync';
@@ -24,7 +25,7 @@ import {
 import { useTaskLimits } from './limits';
 import { sourceAnalytics } from './sources';
 import { isChore, TASKS } from './tables';
-import { TaskEditorSheet } from './task-editor-sheet';
+import { TaskEditorSheet, type TaskPremiumTrigger } from './task-editor-sheet';
 
 /** The new task's draft key: what's typed, and whether the sheet is open, survive a restart. */
 export const TASK_DRAFT_KEY = 'tasks:task:new';
@@ -39,8 +40,11 @@ export type TaskEditorOptions = {
   isParent: boolean;
   /** Where the draft is kept: tasks made from other modules use their own (FR3-LINK-1). */
   draftKey?: string;
-  /** Opens the Premium sheet for a chore past the free cap or a rotation (M-05, FR3-PAY-1). */
-  onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
+  /**
+   * Replaces opening the Premium sheet for a repeat past the free cap, turns or sharing with
+   * helpers (FR3-PAY-1). By default the editor closes, keeping the draft, and the sheet opens.
+   */
+  onPremium?: (trigger: TaskPremiumTrigger) => void;
 };
 
 /**
@@ -61,6 +65,7 @@ export function useTaskEditor({
   const theme = useTheme();
   const writer = useSyncWriter();
   const { isPremium } = useEntitlement();
+  const { openPremiumSheet } = usePremiumSheet();
   const members = useCalendarMembers(householdId);
   const { tasks } = useTaskRows();
   const { freeChores } = useTaskLimits();
@@ -130,6 +135,13 @@ export function useTaskEditor({
     }
   };
 
+  // Two modals can't show at once: the editor closes, keeping its draft, then the sheet opens.
+  const premium = (trigger: TaskPremiumTrigger) => {
+    if (onPremium) return onPremium(trigger);
+    setStored((s) => ({ ...s, open: false }));
+    openPremiumSheet(trigger, { afterSheet: true });
+  };
+
   const sheet = stored.draft ? (
     <TaskEditorSheet
       visible={stored.open}
@@ -146,7 +158,7 @@ export function useTaskEditor({
       members={members}
       saving={saving}
       choreCap={{ reached: chores >= freeChores, limit: freeChores }}
-      onPremium={onPremium}
+      onPremium={premium}
     />
   ) : null;
 
