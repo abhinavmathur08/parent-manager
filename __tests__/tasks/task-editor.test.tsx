@@ -55,7 +55,7 @@ function Harness({ isParent = true }: { isParent?: boolean }) {
   });
   return (
     <>
-      <Pressable onPress={editor.open} testID="open">
+      <Pressable onPress={() => editor.open()} testID="open">
         <Text>open</Text>
       </Pressable>
       {editor.sheet}

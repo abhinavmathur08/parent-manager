@@ -35,6 +35,7 @@ export function ItemSheet({
   onSave,
   onHave,
   onDelete,
+  onMakeTask,
   onClose,
 }: {
   item: GroceryItemRow;
@@ -47,6 +48,8 @@ export function ItemSheet({
   onSave: (edit: ItemEdit) => void;
   onHave: () => void;
   onDelete: () => void;
+  /** "Make a task" from this item (FR3-LINK-1). */
+  onMakeTask?: () => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -192,6 +195,15 @@ export function ItemSheet({
             onPress={onHave}
             fullWidth
             testID="item-have"
+          />
+        ) : null}
+        {onMakeTask ? (
+          <Button
+            variant="secondary"
+            label={t('tasks.makeTask')}
+            onPress={onMakeTask}
+            fullWidth
+            testID="item-make-task"
           />
         ) : null}
         <Button

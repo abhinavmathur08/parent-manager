@@ -74,7 +74,7 @@ function Tasks({ membership }: { membership: Membership }) {
             />
           ) : null
         }
-        footer={<AddTaskButton label={t('tasks.add')} onPress={editor.open} />}
+        footer={<AddTaskButton label={t('tasks.add')} onPress={() => editor.open()} />}
       />
       {editor.sheet}
     </>

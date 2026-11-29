@@ -30,6 +30,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatDate, formatList, formatNumber, type AppLocale } from '@/i18n';
 import { useEntitlement } from '@/features/subscription/entitlement';
 import { usePremiumSheet } from '@/features/subscription/premium-sheet';
+import type { TaskPrefill } from '@/features/tasks/editor';
 
 import { usePlanWeek } from './data';
 import { AddSheet, type AddTarget } from './add-sheet';
@@ -154,11 +155,20 @@ export function PlanWeekScreen({
   actions: overrides = {},
   headerActions,
   focusDate = null,
+  focusEntryId = null,
+  onEntryFocused,
+  onMakeTask,
 }: {
   household: PlanHousehold;
   canWrite: boolean;
   /** A day to open on, such as one tapped in the Calendar tab (FR2-CAL-5). */
   focusDate?: PlanDate | null;
+  /** An entry to open, such as a task's source (FR3-LINK-5). */
+  focusEntryId?: string | null;
+  /** Called when `focusEntryId`'s sheet closes, so the route can clear it. */
+  onEntryFocused?: () => void;
+  /** "Make a task" from an entry, prefilled with the meal and its date (FR3-LINK-1, FR3-LINK-2). */
+  onMakeTask?: (prefill: TaskPrefill) => void;
   /** Replaces the screen's own handlers, for tests and later items. */
   actions?: PlanWeekActions;
   /** Trailing header actions, such as the inbox bell (S-24). */
@@ -230,6 +240,16 @@ export function PlanWeekScreen({
     const hidden = new Set(undoable.hidden);
     return week.all.filter((e) => !hidden.has(e.id));
   }, [week.all, undoable.hidden]);
+  // A task's source chip opens its entry here (FR3-LINK-5), once it's on the device.
+  const [focusedEntry, setFocusedEntry] = useState<string | null>(null);
+  if (focusEntryId !== focusedEntry) {
+    const entry = week.all.find((e) => e.id === focusEntryId && !e.deleted_at);
+    if (!focusEntryId) setFocusedEntry(null);
+    else if (entry) {
+      setFocusedEntry(focusEntryId);
+      setOpened(entry);
+    }
+  }
   const sourceOf = (entry: PlanEntryRow) => leftoverSource(entry, allEntries, household.weekStart);
   const describeEntry = (entry: PlanEntryRow) => ({
     title: titleOf(entry),
@@ -631,7 +651,22 @@ export function PlanWeekScreen({
             return source ? describeEntry(source) : null;
           })()}
           onSave={saveEntry}
-          onClose={() => setOpened(null)}
+          onMakeTask={
+            onMakeTask
+              ? (entry) => {
+                  setOpened(null);
+                  onMakeTask({
+                    title: titleOf(entry),
+                    date: entry.date,
+                    source: { kind: 'source.plan_entry', id: entry.id },
+                  });
+                }
+              : undefined
+          }
+          onClose={() => {
+            setOpened(null);
+            if (focusEntryId) onEntryFocused?.();
+          }}
         />
         {easyDinner.sheet}
         <CopyWeekSheet

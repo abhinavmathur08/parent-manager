@@ -46,6 +46,7 @@ export function EntrySheet({
   canWrite,
   leftoversOf = null,
   onSave,
+  onMakeTask,
   onClose,
 }: {
   entry: PlanEntryRow | null;
@@ -58,6 +59,8 @@ export function EntrySheet({
   /** The entry this one is leftovers of (FR-PLAN-8), described. */
   leftoversOf?: { title: string; when: string } | null;
   onSave: (entry: PlanEntryRow, change: EntryChange) => void;
+  /** "Make a task" from this entry (FR3-LINK-1). */
+  onMakeTask?: (entry: PlanEntryRow) => void;
   onClose: () => void;
 }) {
   return (
@@ -73,6 +76,7 @@ export function EntrySheet({
           canWrite={canWrite}
           leftoversOf={leftoversOf}
           onSave={onSave}
+          onMakeTask={onMakeTask}
         />
       ) : null}
     </BottomSheet>
@@ -88,6 +92,7 @@ function Body({
   canWrite,
   leftoversOf,
   onSave,
+  onMakeTask,
 }: {
   entry: PlanEntryRow;
   people: readonly PlanPerson[];
@@ -97,6 +102,7 @@ function Body({
   canWrite: boolean;
   leftoversOf: { title: string; when: string } | null;
   onSave: (entry: PlanEntryRow, change: EntryChange) => void;
+  onMakeTask?: (entry: PlanEntryRow) => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -212,6 +218,15 @@ function Body({
           disabled={!changed || nobodyEats}
           fullWidth
           testID="entry-save"
+        />
+      ) : null}
+      {onMakeTask ? (
+        <Button
+          variant="secondary"
+          label={t('tasks.makeTask')}
+          onPress={() => onMakeTask(entry)}
+          fullWidth
+          testID="entry-make-task"
         />
       ) : null}
     </View>

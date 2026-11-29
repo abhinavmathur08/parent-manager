@@ -35,7 +35,31 @@ export type TaskDraft = {
   afterDoneDays?: number;
   /** Members taking turns, in order (Premium, D-26); 2 or more to rotate. */
   rotation?: string[];
+  /** What the task is made from (R3-LINK-1), or none for a task added on the Tasks tab. */
+  source?: TaskSource | null;
 };
+
+/** A task's source: a kind and an ID, a link rather than a foreign key (R3-LINK-1). */
+export type TaskSource = { kind: TaskSourceKind; id: string };
+
+/**
+ * A task made from another module (FR3-LINK-1, FR3-LINK-2): its title, its due day if any, and
+ * its source. The caller writes the title from what the member can already see; a document's
+ * is always generic (FR3-LINK-4).
+ */
+export type TaskPrefill = { title: string; date: PlanDate | null; source: TaskSource };
+
+/** A new task's draft with a source's prefills, saved in one more tap (FR3-LINK-1). */
+export function prefilledDraft(draft: TaskDraft, prefill: TaskPrefill): TaskDraft {
+  return {
+    ...draft,
+    title: prefill.title.trim().slice(0, TASK_LIMITS.titleLength),
+    due: prefill.date ? 'date' : 'none',
+    date: prefill.date ?? draft.date,
+    reminder: null,
+    source: prefill.source,
+  };
+}
 
 /** Doesn't repeat, on a schedule, or N days after it's done (FR3-CHORE-1). */
 export type RepeatMode = 'none' | 'schedule' | 'after_done';
@@ -170,8 +194,8 @@ export function taskValues(draft: TaskDraft, timeZone: string, userId: string | 
     shared: draft.shared,
     reminder: withDue(draft, draft.due).reminder,
     ...chore,
-    source_kind: null,
-    source_id: null,
+    source_kind: draft.source?.kind ?? null,
+    source_id: draft.source?.id ?? null,
     done: false,
     done_at: null,
     done_by: null,

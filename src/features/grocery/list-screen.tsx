@@ -24,6 +24,7 @@ import { track } from '@/lib/analytics';
 import { usePlanRows } from '@/features/planner/data';
 import { useUndoable } from '@/features/planner/use-undoable';
 import { startOfWeek, todayIn, type WeekStart } from '@/features/planner/week';
+import type { TaskPrefill } from '@/features/tasks/editor';
 import { useListReady } from '@/features/notifications/list-ready';
 import { useRecipeRows } from '@/features/recipes/data';
 import { useHouseholdAllergies } from '@/features/recipes/use-household-allergies';
@@ -47,7 +48,7 @@ import { weekNeeds } from './engine';
 import { onListUpdated, requestRegenerate, useOpenListWeek, type ListUpdated } from './list-events';
 import type { GroceryItemRow } from './tables';
 import { usePartnerActivity, useListMembers } from './use-shopping';
-import { buildListView, type ListRowView } from './view';
+import { buildListView, itemQuantity, type ListRowView } from './view';
 import {
   useAddItem,
   useDeleteItem,
@@ -77,7 +78,20 @@ export type ListHousehold = {
  * markers (R-LIST-8) and the collapsed "in the cart" group. Everything reads and writes the
  * local copy, so it works offline. While it's open, a plan change shows what changed.
  */
-export function ListScreen({ household }: { household: ListHousehold }) {
+export function ListScreen({
+  household,
+  focusItemId = null,
+  onItemFocused,
+  onMakeTask,
+}: {
+  household: ListHousehold;
+  /** An item to open, such as a task's source (FR3-LINK-5). */
+  focusItemId?: string | null;
+  /** Called when `focusItemId`'s detail closes, so the route can clear it. */
+  onItemFocused?: () => void;
+  /** "Make a task" from an item, prefilled with its display line (FR3-LINK-1, FR3-LINK-2). */
+  onMakeTask?: (prefill: TaskPrefill) => void;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const online = useOnline();
@@ -262,7 +276,33 @@ export function ListScreen({ household }: { household: ListHousehold }) {
   };
 
   const detailItem = detailId ? byId.get(detailId) : undefined;
-  const closeDetail = () => setDetailId(null);
+  const closeDetail = () => {
+    setDetailId(null);
+    if (focusItemId) onItemFocused?.();
+  };
+  // A task's source chip opens its item here (FR3-LINK-5), once it's on the device.
+  const [focusedItem, setFocusedItem] = useState<string | null>(null);
+  if (focusItemId !== focusedItem) {
+    if (!focusItemId) setFocusedItem(null);
+    else if (byId.has(focusItemId)) {
+      setFocusedItem(focusItemId);
+      setDetailId(focusItemId);
+    }
+  }
+  const makeTask = (item: GroceryItemRow) => {
+    if (!onMakeTask) return;
+    closeDetail();
+    const quantity = itemQuantity(item, unitSystem);
+    const name = nameOf(item);
+    onMakeTask({
+      // The item's display line, such as "2 L milk" (FR3-LINK-2).
+      title: quantity
+        ? t('tasks.prefill.item', { amount: formatQuantity(quantity, locale), name })
+        : name,
+      date: null,
+      source: { kind: 'source.grocery_item', id: item.id },
+    });
+  };
 
   const saveEdit = async (item: GroceryItemRow, edit: ItemEdit) => {
     closeDetail();
@@ -523,6 +563,7 @@ export function ListScreen({ household }: { household: ListHousehold }) {
             onSave={(edit) => void saveEdit(detailItem, edit)}
             onHave={() => void have(detailItem)}
             onDelete={() => remove(detailItem)}
+            onMakeTask={onMakeTask ? () => makeTask(detailItem) : undefined}
             onClose={closeDetail}
           />
         ) : null}

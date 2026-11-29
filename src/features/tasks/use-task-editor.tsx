@@ -10,9 +10,19 @@ import { useDraftState } from '@/hooks/use-draft-state';
 import { track } from '@/lib/analytics';
 import { useSyncWriter } from '@/lib/sync';
 
+import { useTheme } from '@/hooks/use-theme';
+
 import { useTaskRows } from './data';
-import { assigneeRole, newTaskDraft, taskValues, type TaskDraft } from './editor';
+import {
+  assigneeRole,
+  newTaskDraft,
+  prefilledDraft,
+  taskValues,
+  type TaskDraft,
+  type TaskPrefill,
+} from './editor';
 import { useTaskLimits } from './limits';
+import { sourceAnalytics } from './sources';
 import { isChore, TASKS } from './tables';
 import { TaskEditorSheet } from './task-editor-sheet';
 
@@ -27,6 +37,8 @@ export type TaskEditorOptions = {
   timeZone: string;
   userId: string | null;
   isParent: boolean;
+  /** Where the draft is kept: tasks made from other modules use their own (FR3-LINK-1). */
+  draftKey?: string;
   /** Opens the Premium sheet for a chore past the free cap or a rotation (M-05, FR3-PAY-1). */
   onPremium?: (trigger: 'recurring_chore' | 'chore_rotation') => void;
 };
@@ -42,9 +54,11 @@ export function useTaskEditor({
   timeZone,
   userId,
   isParent,
+  draftKey = TASK_DRAFT_KEY,
   onPremium,
 }: TaskEditorOptions) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const writer = useSyncWriter();
   const { isPremium } = useEntitlement();
   const members = useCalendarMembers(householdId);
@@ -52,18 +66,29 @@ export function useTaskEditor({
   const { freeChores } = useTaskLimits();
   // Live chores toward the free cap (FR3-CHORE-7); the server counts them too.
   const chores = tasks.filter(isChore).length;
-  const [stored, setStored, clear] = useDraftState<Stored>(TASK_DRAFT_KEY, {
+  const [stored, setStored, clear] = useDraftState<Stored>(draftKey, {
     open: false,
     draft: null,
   });
   const [saving, setSaving] = useState(false);
 
-  /** Opens a new task, or the unsaved one left from before. */
-  const open = () =>
-    setStored((s) => ({
-      open: true,
-      draft: s.draft ?? newTaskDraft(new Date(), timeZone, userId, isParent),
-    }));
+  /**
+   * Opens a new task, or the unsaved one left from before. With a prefill (FR3-LINK-1), opens a
+   * new task made from that source instead. Pass `afterSheet` when closing another sheet first:
+   * two modals can't show at once, so it waits for that sheet's closing animation.
+   */
+  const open = (prefill?: TaskPrefill, options?: { afterSheet?: boolean }) => {
+    const show = () =>
+      setStored((s) => {
+        const fresh = newTaskDraft(new Date(), timeZone, userId, isParent);
+        return {
+          open: true,
+          draft: prefill ? prefilledDraft(fresh, prefill) : (s.draft ?? fresh),
+        };
+      });
+    if (options?.afterSheet) setTimeout(show, theme.motion.base + 120);
+    else show();
+  };
 
   const save = async () => {
     const draft = stored.draft;
@@ -74,7 +99,7 @@ export function useTaskEditor({
       await writer.insert(TASKS.name, randomUUID(), values);
       // Fixed values and booleans only: never the title, notes or names (NFR3-SEC-2).
       track('task_created', {
-        source: 'manual',
+        source: sourceAnalytics(values.source_kind),
         has_due: draft.due !== 'none',
         has_time: draft.due === 'time',
         assignee_role: assigneeRole(
