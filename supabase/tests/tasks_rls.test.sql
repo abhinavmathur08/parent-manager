@@ -89,7 +89,7 @@ select columns_are('public', 'tasks', array[
   'id', 'household_id', 'title', 'template_item_id', 'notes', 'due_date', 'due_at',
   'assignee_user_id', 'shared', 'reminder', 'repeat', 'after_done_days', 'rotation_user_ids',
   'source_kind', 'source_id', 'done', 'done_at', 'done_by', 'created_by', 'updated_by', 'version',
-  'created_at', 'updated_at', 'deleted_at', 'lapsed_at', 'paused', 'resume_on'
+  'created_at', 'updated_at', 'deleted_at', 'lapsed_at', 'lapse_turn_user_id', 'paused', 'paused_at', 'resume_on'
 ], 'tasks have only the columns the spec allows (R3-TASK-3)');
 select col_type_is('public', 'tasks', 'due_date', 'date', 'a due date alone is a date (FR3-TASK-3)');
 select col_type_is('public', 'tasks', 'due_at', 'timestamp with time zone', 'a due time is an instant');
