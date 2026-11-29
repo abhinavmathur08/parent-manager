@@ -28,6 +28,9 @@ const task = (over: Partial<TaskRow> = {}): TaskRow => ({
   done_by: null,
   created_by: 'me',
   updated_by: 'me',
+  lapsed_at: null,
+  paused: false,
+  resume_on: null,
   ...over,
 });
 const done = (date: string): TaskOccurrenceRow => ({

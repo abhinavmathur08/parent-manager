@@ -28,6 +28,9 @@ export const task = (id: string, over: Partial<TaskRow> = {}): TaskRow => ({
   done_by: null,
   created_by: 'me',
   updated_by: 'me',
+  lapsed_at: null,
+  paused: false,
+  resume_on: null,
   ...over,
 });
 

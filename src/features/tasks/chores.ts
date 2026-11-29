@@ -21,6 +21,11 @@
  *
  * Rotation (D-26): each occurrence goes to the member after whoever did the last done one;
  * skipping keeps the turn, and reassigning one occurrence changes only that one (R3-CHORE-3).
+ *
+ * A lapse (FR3-CHORE-6) is the server's to decide; it marks the task and this follows the marks.
+ * `lapsed_at` stops the rotation, keeping the turn it had then. `paused` keeps only the occurrence
+ * open at `lapsed_at`, until it's done or skipped. `resume_on` is where a resumed chore starts
+ * again, so occurrences missed while paused never come back as overdue.
  * Pure, so every device computes the same answer from the same synced rows. Dates in the
  * household's timezone are read with the calendar's cached formatter, since building one for
  * each chore costs more than expanding it (NFR3-PERF-2).
@@ -45,7 +50,8 @@ export type ChoreTask = Pick<
   | 'after_done_days'
   | 'assignee_user_id'
   | 'rotation_user_ids'
->;
+> &
+  Partial<Pick<TaskRow, 'lapsed_at' | 'paused' | 'resume_on'>>;
 
 export type ChoreMode = 'schedule' | 'after_done';
 
@@ -214,12 +220,17 @@ function nextOpenDate(
   const mode = choreMode(task);
   const first = firstDate(task, ctx.timeZone);
   if (!mode || !first) return null;
-  if (mode === 'after_done') return afterDoneNext(task, first, byDate, ctx);
+  const resume = task.resume_on ?? null;
+  if (mode === 'after_done') {
+    const next = afterDoneNext(task, first, byDate, ctx);
+    return resume && next < resume ? resume : next;
+  }
 
   const last = lastClosedDate(byDate);
   let from = addDays(ctx.today, -LOOKBACK_DAYS);
   if (from < first) from = first;
   if (last !== null && last >= from) from = addDays(last, 1);
+  if (resume && from < resume) from = resume;
   const horizon = addDays(from > ctx.today ? from : ctx.today, LOOKBACK_DAYS);
   const dates = scheduleDates(task, first, from, horizon, ctx.weekStart);
   // Missed ones collapse into the latest on or before today (FR3-CHORE-2).
@@ -264,6 +275,53 @@ export function nextAssignee(task: ChoreTask, rows: readonly TaskOccurrenceRow[]
   return index < 0 ? rotation[0] : rotation[(index + 1) % rotation.length];
 }
 
+/** When a row was done or skipped; one not yet back from the server counts as now. */
+function closedAt(row: TaskOccurrenceRow): number {
+  const at = row.done ? row.done_at : (row.skipped_at ?? row.updated_at);
+  return at ? Date.parse(at) : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * The chore as a lapse leaves it (FR3-CHORE-6). A stopped rotation becomes a plain assignee: the
+ * member whose turn it was at `lapsed_at`. A paused chore is worked out as of the lapse's day,
+ * so it keeps the occurrence open then, and `ended` once that's done or skipped.
+ */
+function underLapse(
+  task: ChoreTask,
+  rows: readonly TaskOccurrenceRow[],
+  ctx: ChoreContext,
+): { task: ChoreTask; ctx: ChoreContext; paused: boolean; ended: boolean } {
+  if (!task.lapsed_at) return { task, ctx, paused: false, ended: false };
+  const at = Date.parse(task.lapsed_at);
+  let stopped = task;
+  if (rotationOf(task)) {
+    const before = rows.filter((row) => !row.done || closedAt(row) < at);
+    stopped = { ...task, rotation_user_ids: null, assignee_user_id: nextAssignee(task, before) };
+  }
+  if (!task.paused) return { task: stopped, ctx, paused: false, ended: false };
+  const ended = rows.some(
+    (row) => row.task_id === task.id && !row.deleted_at && isClosed(row) && closedAt(row) >= at,
+  );
+  return {
+    task: stopped,
+    ctx: { ...ctx, today: wallTime(at, ctx.timeZone).date },
+    paused: true,
+    ended,
+  };
+}
+
+/** Whether the chore is paused by a lapse (FR3-CHORE-6). */
+export function isPaused(task: Pick<TaskRow, 'paused'>): boolean {
+  return task.paused === true;
+}
+
+/** Whether a lapse stopped the chore's rotation (FR3-CHORE-6). */
+export function isRotationStopped(
+  task: Pick<ChoreTask, 'lapsed_at' | 'rotation_user_ids'>,
+): boolean {
+  return !!task.lapsed_at && (task.rotation_user_ids?.length ?? 0) >= 2;
+}
+
 function occurrence(
   task: ChoreTask,
   date: PlanDate,
@@ -289,11 +347,13 @@ function occurrence(
 
 /** The chore's next open occurrence, the one the Tasks tab shows (FR3-CHORE-2). */
 export function nextOpenOccurrence(
-  task: ChoreTask,
+  chore: ChoreTask,
   rows: readonly TaskOccurrenceRow[],
-  ctx: ChoreContext,
+  context: ChoreContext,
 ): ChoreOccurrence | null {
-  if (!isChore(task)) return null;
+  if (!isChore(chore)) return null;
+  const { task, ctx, ended } = underLapse(chore, rows, context);
+  if (ended) return null;
   const byDate = rowsByDate(task, rows);
   const date = nextOpenDate(task, byDate, ctx);
   if (date === null) return null;
@@ -307,10 +367,13 @@ export function nextOpenOccurrence(
  * (NFR3-PERF-2). Missed ones before the open one aren't listed.
  */
 export function expandChore(
-  task: ChoreTask,
+  chore: ChoreTask,
   rows: readonly TaskOccurrenceRow[],
-  ctx: ChoreContext & { from: PlanDate; to: PlanDate },
+  range: ChoreContext & { from: PlanDate; to: PlanDate },
 ): ChoreOccurrence[] {
+  const lapse = underLapse(chore, rows, range);
+  const { task } = lapse;
+  const ctx = { ...lapse.ctx, from: range.from, to: range.to };
   const mode = choreMode(task);
   const first = firstDate(task, ctx.timeZone);
   if (!mode || !first || ctx.to < ctx.from) return [];
@@ -322,15 +385,17 @@ export function expandChore(
     }
   }
 
-  const open = nextOpenDate(task, byDate, ctx);
+  // A paused chore has only the occurrence open at the lapse, until it's closed.
+  const open = lapse.ended ? null : nextOpenDate(task, byDate, ctx);
   if (open !== null && open <= ctx.to) {
     const rotation = rotationOf(task);
     const turn = nextAssignee(task, rows);
     const start = rotation && turn ? rotation.indexOf(turn) : -1;
     const turnAt = (k: number) =>
       rotation && start >= 0 ? rotation[(start + k) % rotation.length] : turn;
-    const dates =
-      mode === 'schedule'
+    const dates = lapse.paused
+      ? [open]
+      : mode === 'schedule'
         ? scheduleDates(task, first, open, ctx.to, ctx.weekStart)
         : Array.from(
             { length: Math.floor(daysBetween(open, ctx.to) / (task.after_done_days ?? 1)) + 1 },

@@ -252,3 +252,36 @@ it('removes every task from the caregiver on a lapse, and brings them back with 
   await C.engine.checkVisibility();
   expect(await C.row(TASKS.name, id)).not.toBeNull();
 });
+
+it("brings a lapse's chore marks to a parent's device, and clears them with Premium (FR3-CHORE-6)", async () => {
+  const ids: string[] = [];
+  for (const title of ['Bins', 'Plants', 'Kettle', 'Sheets']) {
+    const id = crypto.randomUUID();
+    ids.push(id);
+    await A.engine.insert(TASKS.name, id, task(title, { repeat: { freq: 'daily' } }));
+    await A.engine.sync();
+  }
+  const synced = (check: (rows: (SyncRow | null)[]) => boolean) =>
+    waitUntil(async () => {
+      await A.engine.sync();
+      return check(await Promise.all(ids.map((id) => A.row(TASKS.name, id))));
+    }, 60_000);
+
+  // The first three created keep running, rotation stopped; the 4th pauses.
+  await setTier('free');
+  expect(
+    await synced(
+      ([first, , , last]) => last?.paused === true && first?.paused === false && !!first?.lapsed_at,
+    ),
+  ).not.toBeNull();
+
+  // Premium back: nothing paused or stopped, and the paused one resumes from today.
+  await setTier('premium');
+  expect(
+    await synced(
+      (rows) =>
+        rows.every((row) => row?.paused === false && row?.lapsed_at === null) &&
+        typeof rows[3]?.resume_on === 'string',
+    ),
+  ).not.toBeNull();
+});

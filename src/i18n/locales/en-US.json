@@ -2143,6 +2143,8 @@
       "completed": "Done by {{name}}, {{when}}",
       "assignHint": "Opens the list of members to assign it to",
       "turns": "Turns",
+      "paused": "Paused while your household is on Free. The open one stays, and new ones come back with Premium.",
+      "turnsStopped": "Turns are paused on Free, so each one stays with whoever's turn it was.",
       "choreEnded": "No more to do",
       "choreHistory": "History",
       "choreHistoryEmpty": "Nothing done or skipped yet.",

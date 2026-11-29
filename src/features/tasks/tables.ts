@@ -29,6 +29,9 @@ export const TASKS = {
     done_by: 'text',
     created_by: 'text',
     updated_by: 'text',
+    lapsed_at: 'text',
+    paused: 'boolean',
+    resume_on: 'text',
   },
 } as const satisfies SyncTableDefinition;
 
@@ -103,6 +106,14 @@ export type TaskRow = SyncRow & {
   done_by: string | null;
   created_by: string | null;
   updated_by: string | null;
+  /**
+   * The server's lapse marks (FR3-CHORE-6), never set by a device: when a lapse stopped the
+   * chore's rotation, whether it's paused past the free cap, and the first day it may have an
+   * occurrence again after a pause.
+   */
+  lapsed_at: string | null;
+  paused: boolean;
+  resume_on: string | null;
 };
 
 export type TaskOccurrenceRow = SyncRow & {

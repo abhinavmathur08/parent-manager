@@ -89,8 +89,10 @@ export function useTaskEdit({
     openPremiumSheet(trigger, { afterSheet: true });
   };
 
-  // Other live chores toward the free cap (FR3-CHORE-7); a chore already counts itself.
-  const otherChores = tasks.filter((row) => isChore(row) && row.id !== task?.id).length;
+  // Other running chores toward the free cap (FR3-CHORE-7); a chore already counts itself.
+  const otherChores = tasks.filter(
+    (row) => isChore(row) && !row.paused && row.id !== task?.id,
+  ).length;
   const sheet =
     stored.draft && task ? (
       <TaskEditorSheet

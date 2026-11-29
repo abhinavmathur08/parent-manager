@@ -1,0 +1,30 @@
+# Shared steps: from the Tasks tab, a parent adds a daily chore from today named ${TITLE}.
+# Not run on its own (config.yaml runs top-level flows only).
+appId: ${APP_ID || 'com.myparentmanager'}
+---
+- tapOn:
+    id: tasks-add
+- extendedWaitUntil:
+    visible:
+      id: task-title
+    timeout: 10000
+- inputText: ${TITLE}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: task-repeat-schedule
+    centerElement: true
+- tapOn:
+    id: task-repeat-schedule
+- scrollUntilVisible:
+    element:
+      id: task-repeat-rule-daily
+    centerElement: true
+- tapOn:
+    id: task-repeat-rule-daily
+- tapOn:
+    id: task-save
+- extendedWaitUntil:
+    notVisible:
+      id: task-title
+    timeout: 10000
