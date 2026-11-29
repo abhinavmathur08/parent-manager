@@ -1985,7 +1985,8 @@
     },
     "prefill": {
       "item": "{{amount}} {{name}}",
-      "event": "Prepare for {{title}}"
+      "event": "Prepare for {{title}}",
+      "document": "Renew a document"
     },
     "source": {
       "plan_entry": "From the plan",

@@ -224,3 +224,50 @@ describe('S-46 event source (R3-ACC-2)', () => {
     expect(chip).not.toHaveTextContent(/no longer available/);
   });
 });
+
+describe('S-46 document source (FR3-LINK-4, R3-ACC-2)', () => {
+  const fromDocument = task({ source_kind: 'source.document', source_id: 'd1' });
+  const showAs = (isParent: boolean, onOpenSource = jest.fn()) =>
+    render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TaskDetailScreen
+          taskId="t1"
+          household={{ id: 'hh', locale: 'en-US', timeZone: 'America/New_York' }}
+          userId="me"
+          isParent={isParent}
+          isPremium
+          onBack={onBack}
+          onOpenSource={onOpenSource}
+        />
+      </SafeAreaProvider>,
+    );
+
+  it('shows "From the vault", never the title, and opens the document', async () => {
+    mockRows = {
+      tasks: [fromDocument],
+      documents: [
+        { id: 'd1', household_id: 'hh', version: 1, deleted_at: null, title: 'Passport' },
+      ],
+    };
+    const onOpenSource = jest.fn();
+    await showAs(true, onOpenSource);
+    const chip = screen.getByTestId('task-detail-source');
+    expect(chip).toHaveTextContent(/From the vault$/);
+    expect(chip).not.toHaveTextContent(/Passport/);
+    await fireEvent.press(chip);
+    expect(onOpenSource).toHaveBeenCalledWith(
+      'source.document',
+      expect.objectContaining({ id: 'd1' }),
+    );
+  });
+
+  it("doesn't open a document a caregiver can't see", async () => {
+    mockRows = { tasks: [fromDocument] };
+    const onOpenSource = jest.fn();
+    await showAs(false, onOpenSource);
+    const chip = screen.getByTestId('task-detail-source');
+    expect(chip).toHaveTextContent(/From the vault$/);
+    await fireEvent.press(chip);
+    expect(onOpenSource).not.toHaveBeenCalled();
+  });
+});

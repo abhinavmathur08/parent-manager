@@ -225,3 +225,53 @@ describe('linked events (FR2-DOC-5)', () => {
     expect(onOpen).toHaveBeenCalledWith('e2');
   });
 });
+
+describe('make a task from a document (X-03, FR3-LINK-2, FR3-LINK-4)', () => {
+  // Wednesday 2026-11-18 in New York.
+  beforeEach(() =>
+    jest.useFakeTimers({ now: new Date('2026-11-18T17:00:00Z'), advanceTimers: true }),
+  );
+  afterEach(() => jest.useRealTimers());
+
+  const showWith = async () => {
+    const onMakeTask = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <DocumentScreen
+          documentId="d1"
+          household={household}
+          online
+          onBack={onBack}
+          isParent
+          onMakeTask={onMakeTask}
+        />
+      </SafeAreaProvider>,
+    );
+    await act(async () => undefined);
+    return onMakeTask;
+  };
+
+  it('prefills a generic title, due 30 days before the expiry', async () => {
+    mockRows = { documents: [{ ...doc, expires_on: '2027-03-01' }] };
+    const onMakeTask = await showWith();
+    await fireEvent.press(screen.getByTestId('document-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith({
+      title: 'Renew a document',
+      date: '2027-01-30',
+      source: { kind: 'source.document', id: 'd1' },
+    });
+  });
+
+  it('is due today when 30 days before the expiry has passed', async () => {
+    mockRows = { documents: [{ ...doc, expires_on: '2026-12-01' }] };
+    const onMakeTask = await showWith();
+    await fireEvent.press(screen.getByTestId('document-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-11-18' }));
+  });
+
+  it('leaves the due empty with no expiry', async () => {
+    const onMakeTask = await showWith();
+    await fireEvent.press(screen.getByTestId('document-make-task'));
+    expect(onMakeTask).toHaveBeenCalledWith(expect.objectContaining({ date: null }));
+  });
+});
