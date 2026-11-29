@@ -1,10 +1,11 @@
 -- A-06, FR3-PRIV-2 and spec 3.1 edge cases: a member who leaves, is removed or deletes their
 -- account has their open tasks unassigned and drops out of rotations; done work keeps them as
--- "former member"; the parents get one inbox entry with a count and nothing else.
+-- "former member"; the parents get one inbox entry with a count and nothing else. Deleting an
+-- account also sends the "member_left" entry that leaving and removal send.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(27);
 
 create schema tests;
 grant usage on schema tests to anon, authenticated;
@@ -161,6 +162,9 @@ select is(
 -- ---------------------------------------------------------------------------
 -- P2 deletes their account (FR3-PRIV-2)
 -- ---------------------------------------------------------------------------
+create temp table left_before as
+  select count(*)::int as n from public.notifications
+  where user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and payload ->> 'event' = 'member_left';
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000002');
 select is((public.delete_account() ->> 'household_deleted')::boolean, false,
   'the household carries on');
@@ -177,6 +181,16 @@ select is(
   (select count(*)::int from tests.released_entries('aaaaaaaa-0000-0000-0000-000000000001') as e(p)
    where (p ->> 'count')::int = 3),
   1, 'the remaining parent hears how many tasks were released');
+select is(
+  (select count(*)::int from public.notifications
+   where user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and payload ->> 'event' = 'member_left')
+    - (select n from left_before),
+  1, 'and that a member left, as when someone leaves or is removed');
+select is(
+  (select payload from public.notifications
+   where user_id = 'aaaaaaaa-0000-0000-0000-000000000001' and payload ->> 'event' = 'member_left'
+   order by created_at desc limit 1),
+  '{"event": "member_left"}'::jsonb, 'with no name or ID of who left');
 select is(
   (select count(*)::int from public.tasks where 'aaaaaaaa-0000-0000-0000-000000000002' = any (rotation_user_ids)),
   0, 'no rotation keeps their ID');

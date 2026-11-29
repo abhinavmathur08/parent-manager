@@ -6,7 +6,7 @@
 -- (FR-PRIV-3) until account deletion clears them through the registry.
 --
 -- Additive: no existing function is replaced except public.delete_account(), whose body is
--- unchanged apart from the release step before erase_user(). 20261201200000_rotation_erasure.sql
+-- unchanged apart from the release and member_left steps before erase_user(). 20261201200000_rotation_erasure.sql
 -- already drops a deleted user from every rotation; this also tells the parents.
 
 -- Releases a member's open tasks in one household. Returns how many tasks changed.
@@ -130,7 +130,9 @@ create trigger release_departed_member
 
 -- Account deletion (FR-PRIV-3, FR3-PRIV-2). Unchanged from 20261113180000_data_deletion.sql
 -- except that, when the household carries on, the member's tasks are released and its parents
--- told first.
+-- told first, and the other active members get the same "member_left" entry as for leaving or
+-- removal (decided 2026-11-29). notify_household_change() skips it, as erase_user() runs in
+-- erasure mode.
 create or replace function public.delete_account()
 returns jsonb
 language plpgsql
@@ -165,6 +167,11 @@ begin
   elsif target is not null then
     perform private.announce_released_tasks(target, caller,
       private.release_member_tasks(target, caller));
+    perform private.enqueue_notification(m.user_id, target, 'household_changes',
+        jsonb_build_object('event', 'member_left'))
+      from public.household_members m
+      where m.household_id = target and m.status = 'active'
+        and m.deleted_at is null and m.user_id <> caller;
   end if;
   perform private.erase_user(caller);
 
