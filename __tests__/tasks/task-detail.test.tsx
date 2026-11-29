@@ -184,3 +184,43 @@ describe('S-46 source chip (FR3-LINK-5, R3-LINK-1)', () => {
     expect(screen.getByTestId('task-detail-toggle')).toBeOnTheScreen();
   });
 });
+
+describe('S-46 event source (R3-ACC-2)', () => {
+  const fromEvent = task({ source_kind: 'source.event', source_id: 'e1' });
+  const showAs = (isParent: boolean) =>
+    render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TaskDetailScreen
+          taskId="t1"
+          household={{ id: 'hh', locale: 'en-US', timeZone: 'America/New_York' }}
+          userId="me"
+          isParent={isParent}
+          isPremium
+          onBack={onBack}
+          onOpenSource={jest.fn()}
+        />
+      </SafeAreaProvider>,
+    );
+
+  it('names an event the member can see', async () => {
+    mockRows = {
+      tasks: [fromEvent],
+      events: [
+        { id: 'e1', household_id: 'hh', version: 1, deleted_at: null, title: 'Pediatrician' },
+      ],
+    };
+    await showAs(true);
+    expect(screen.getByTestId('task-detail-source')).toHaveTextContent(
+      /From the calendar: Pediatrician/,
+    );
+  });
+
+  it('shows a caregiver who can\'t see the event only "From the calendar", with no title', async () => {
+    // The event never reaches their copy (D-16).
+    mockRows = { tasks: [fromEvent] };
+    await showAs(false);
+    const chip = screen.getByTestId('task-detail-source');
+    expect(chip).toHaveTextContent(/From the calendar$/);
+    expect(chip).not.toHaveTextContent(/no longer available/);
+  });
+});

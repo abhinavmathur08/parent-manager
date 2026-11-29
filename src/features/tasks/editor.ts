@@ -37,6 +37,8 @@ export type TaskDraft = {
   rotation?: string[];
   /** What the task is made from (R3-LINK-1), or none for a task added on the Tasks tab. */
   source?: TaskSource | null;
+  /** The title came from a source helpers can't see, such as a private event (FR3-LINK-2). */
+  privateSource?: boolean;
 };
 
 /** A task's source: a kind and an ID, a link rather than a foreign key (R3-LINK-1). */
@@ -47,7 +49,13 @@ export type TaskSource = { kind: TaskSourceKind; id: string };
  * its source. The caller writes the title from what the member can already see; a document's
  * is always generic (FR3-LINK-4).
  */
-export type TaskPrefill = { title: string; date: PlanDate | null; source: TaskSource };
+export type TaskPrefill = {
+  title: string;
+  date: PlanDate | null;
+  source: TaskSource;
+  /** The title comes from a source helpers can't see, so sharing the task warns first. */
+  privateSource?: boolean;
+};
 
 /** A new task's draft with a source's prefills, saved in one more tap (FR3-LINK-1). */
 export function prefilledDraft(draft: TaskDraft, prefill: TaskPrefill): TaskDraft {
@@ -58,6 +66,7 @@ export function prefilledDraft(draft: TaskDraft, prefill: TaskPrefill): TaskDraf
     date: prefill.date ?? draft.date,
     reminder: null,
     source: prefill.source,
+    privateSource: prefill.privateSource ?? false,
   };
 }
 
