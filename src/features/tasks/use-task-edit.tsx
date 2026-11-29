@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { useCalendarMembers } from '@/features/calendar/use-members';
 import { todayIn, type PlanDate } from '@/features/planner/week';
 import { useEntitlement } from '@/features/subscription/entitlement';
+import { usePremiumSheet } from '@/features/subscription/premium-sheet';
 import { useDraftState } from '@/hooks/use-draft-state';
 import { track } from '@/lib/analytics';
 import { useSyncWriter } from '@/lib/sync';
@@ -13,7 +14,7 @@ import { useTaskRows } from './data';
 import { draftFromTask, editValues, type TaskDraft } from './editor';
 import { useTaskLimits } from './limits';
 import { isChore, TASKS, type TaskRow } from './tables';
-import { TaskEditorSheet } from './task-editor-sheet';
+import { TaskEditorSheet, type TaskPremiumTrigger } from './task-editor-sheet';
 import type { TaskEditorOptions } from './use-task-editor';
 
 /** The edit's draft key: the sheet comes back as it was after a restart (NFR-A11Y-8). */
@@ -38,6 +39,7 @@ export function useTaskEdit({
   const { t } = useTranslation();
   const writer = useSyncWriter();
   const { isPremium } = useEntitlement();
+  const { openPremiumSheet } = usePremiumSheet();
   const members = useCalendarMembers(householdId);
   const { tasks } = useTaskRows();
   const { freeChores } = useTaskLimits();
@@ -80,6 +82,13 @@ export function useTaskEdit({
     }
   };
 
+  // Two modals can't show at once: the editor closes, keeping its draft, then the sheet opens.
+  const premium = (trigger: TaskPremiumTrigger) => {
+    if (onPremium) return onPremium(trigger);
+    setStored((s) => ({ ...s, open: false }));
+    openPremiumSheet(trigger, { afterSheet: true });
+  };
+
   // Other live chores toward the free cap (FR3-CHORE-7); a chore already counts itself.
   const otherChores = tasks.filter((row) => isChore(row) && row.id !== task?.id).length;
   const sheet =
@@ -99,7 +108,7 @@ export function useTaskEdit({
         members={members}
         saving={saving}
         choreCap={{ reached: otherChores >= freeChores, limit: freeChores }}
-        onPremium={onPremium}
+        onPremium={premium}
         heading={t(isChore(task) ? 'tasks.editor.editChoreTitle' : 'tasks.editor.editTitle')}
       />
     ) : null;

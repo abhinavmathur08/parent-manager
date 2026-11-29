@@ -26,7 +26,7 @@ export type LoadScreenProps = {
   userId: string | null;
   isPremium: boolean;
   onBack: () => void;
-  /** Opens the Premium sheet for trends (M-05, trigger `task_insights`, FR3-LOAD-2). */
+  /** Opens the Premium sheet for trends (trigger `task_insights`, FR3-PAY-1, FR3-LOAD-2). */
   onPremium?: (trigger: 'task_insights') => void;
 };
 

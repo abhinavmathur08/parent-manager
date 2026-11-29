@@ -1535,6 +1535,26 @@
       "sharing": {
         "title": "Share with family and caregivers",
         "body": "Share appointments and the documents you choose with grandparents, nannies and other helpers, by name."
+      },
+      "chores": {
+        "title": "Unlimited recurring chores",
+        "body": "Keep every repeating job, from the bins to descaling the kettle, coming round on its own."
+      },
+      "rotation": {
+        "title": "Take turns on chores",
+        "body": "Pick who takes turns, and each time a chore is done the next one goes to the next person."
+      },
+      "task_templates": {
+        "title": "Saved task templates",
+        "body": "Save a checklist or any set of tasks, and start it again in one tap whenever you need it."
+      },
+      "insights": {
+        "title": "Who's carrying what, over time",
+        "body": "See how the load has shared out week by week over the last few months, not just this week and last."
+      },
+      "helper_tasks": {
+        "title": "Tasks for family and caregivers",
+        "body": "Assign tasks to grandparents, nannies and other helpers, or share ones anyone can pick up."
       }
     },
     "sheet": {
@@ -2070,6 +2090,7 @@
       "shared": "Share with helpers",
       "sharedHint": "Family members and caregivers see it and can help.",
       "sharedAlways": "Your tasks are shared with the household.",
+      "sharedPremium": "Share with helpers on Premium",
       "privateSource": "This title comes from a private event. Helpers will see it, so edit it first if needed.",
       "repeat": "Repeat",
       "repeatModes": {
