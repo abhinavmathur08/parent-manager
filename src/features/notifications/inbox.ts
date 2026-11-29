@@ -26,7 +26,11 @@ export type InboxItem = {
 /** FR-NOT-8 (PROPOSED): the inbox shows the last 50. */
 export const INBOX_SIZE = 50;
 
-const HOUSEHOLD_EVENTS = ['member_joined', 'member_left'] as const;
+/**
+ * `member_tasks_unassigned` (A-06): a member left, was removed or deleted their account, and
+ * `count` of their open tasks were unassigned or taken out of a rotation. Parents only.
+ */
+const HOUSEHOLD_EVENTS = ['member_joined', 'member_left', 'member_tasks_unassigned'] as const;
 const EVENT_CHANGES = ['created', 'moved', 'cancelled'] as const;
 
 /**
@@ -49,15 +53,27 @@ const expiryCategory = (payload: Record<string, unknown>): string | null =>
 const isDate = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
+const releasedCount = (payload: Record<string, unknown>): number | null =>
+  payload.event === 'member_tasks_unassigned' &&
+  typeof payload.count === 'number' &&
+  Number.isInteger(payload.count) &&
+  payload.count > 0
+    ? payload.count
+    : null;
+
 /**
- * Values for an item's text: an expiry reminder's category name and date (FR2-DOC-7). Every
- * other message is fixed text.
+ * Values for an item's text: an expiry reminder's category name and date (FR2-DOC-7), or how
+ * many tasks a departing member left (A-06). Every other message is fixed text.
  */
 export function messageValues(
   item: Pick<InboxItem, 'type' | 'payload'>,
   t: (key: string) => string,
   locale: string,
-): Record<string, string> {
+): Record<string, string | number> {
+  if (item.type === 'household_changes') {
+    const count = releasedCount(item.payload);
+    return count === null ? {} : { count };
+  }
   if (item.type !== 'document_expiring') return {};
   const category = expiryCategory(item.payload);
   const date = item.payload.expires_on;
@@ -89,6 +105,9 @@ export function messageKey(item: Pick<InboxItem, 'type' | 'payload'>): string {
   }
   if (item.type !== 'household_changes') return item.type;
   const event = item.payload.event;
+  if (event === 'member_tasks_unassigned' && releasedCount(item.payload) === null) {
+    return 'member_left';
+  }
   return (HOUSEHOLD_EVENTS as readonly unknown[]).includes(event)
     ? (event as string)
     : 'member_joined';
@@ -125,7 +144,8 @@ export function routeFor(
     case 'list_ready':
       return '/list';
     case 'household_changes':
-      return '/household/members';
+      // Released tasks are now unassigned on the Tasks tab.
+      return data.event === 'member_tasks_unassigned' ? '/tasks' : '/household/members';
     case 'document_expiring':
       // The vault opens from the Household tab.
       return '/household';
