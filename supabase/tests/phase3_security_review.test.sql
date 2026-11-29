@@ -3,12 +3,11 @@
 -- 1. Saved templates are isolated by household even when both households are on Premium. The
 --    template test's other household is Free, so its refusals there come from the Premium gate,
 --    not from household isolation.
--- 2. SR3-H1 (#410): the row triggers check the caller's role in the household_id the client sends,
---    and only then does the sync trigger put the row's own household back. A caregiver who is also
---    a parent in a second household (possible through SR3-M1, #411) passes the parent-only rules by
---    sending that household's ID. Those cases are marked TODO until #410 is fixed: they fail
---    today, and pgTAP reports them without failing the run. Each has a control case without the
---    trick, which must pass now.
+-- 2. SR3-H1 (#410, fixed by #416): a caregiver who is also a parent in a second household can't
+--    pass the parent-only rules by sending that household's ID with an update; aa_keep_household
+--    refuses the household change before any role check reads it. Each case has a control without
+--    the trick. SR3-M1 (#411, fixed by #417) now stops two active memberships, so the fixture drops
+--    its unique index inside this transaction to build that state, as keep_row_household does.
 begin;
 create extension if not exists pgtap with schema extensions;
 
@@ -25,8 +24,10 @@ begin
 end;
 $$;
 
+drop index if exists public.household_members_one_active;
+
 -- Household A (Premium): parent P, caregiver C. Household B (Premium): parent Q. Household X:
--- C is also its parent, the state SR3-M1's race leaves (inserted directly here).
+-- C is also its parent, the state SR3-M1's race used to leave (inserted directly here).
 insert into auth.users (id, email, aud, role) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'a-parent@example.test', 'authenticated', 'authenticated'),
   ('aaaaaaaa-0000-0000-0000-000000000004', 'a-caregiver@example.test', 'authenticated', 'authenticated'),
@@ -95,7 +96,7 @@ select ok(
   'A''s template and its item are unchanged');
 
 -- ---------------------------------------------------------------------------
--- 2. SR3-H1 (#410): a helper's role is checked in the household the client sends
+-- 2. SR3-H1 (#410): a helper's role is never checked in a household the client sends
 -- ---------------------------------------------------------------------------
 select tests.as_user('aaaaaaaa-0000-0000-0000-000000000004');
 
@@ -109,7 +110,6 @@ select throws_ok(
   $$update public.events set title = 'Edited' where id = 'aaaaaaaa-8888-0000-0000-000000000001'$$,
   '42501', null, 'control: a caregiver cannot edit a parent''s shared event');
 
-select todo('SR3-H1 (#410): role checked in the client-sent household', 5);
 select throws_ok(
   $$update public.tasks set title = 'Edited', household_id = '00000000-0000-0000-0000-00000000000c'
     where id = 'aaaaaaaa-7777-0000-0000-000000000001'$$,
