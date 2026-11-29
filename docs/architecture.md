@@ -392,6 +392,7 @@ Phase 3 follows section 3's rules: every table has `household_id`, the system co
 
 - **RLS on every table,** with no exceptions. The anonymous role gets no access except to `app_config` and catalog reads.
 - **Membership checks.** A `SECURITY DEFINER` helper function, `private.household_role(household_id)`, returns the caller's role or null (also null for family members and caregivers while the household is on Free, so a lapse pauses their access), and runs with a fixed search path. Policies use it as `using (private.household_role(household_id) is not null)` for reads, and test the role for writes. Membership rows are cached per statement through `(select auth.uid())`, the pattern Supabase recommends for performance.
+- **A row never changes household (SR3-H1, #410).** Every public table with `household_id` has an `aa_keep_household` trigger, named to fire before every other trigger, that refuses an update changing it (`42501`, migration `20261202100000_keep_row_household.sql`). Role checks in later triggers read `new.household_id`, so they always see the household the row is stored in, never one the client sends. `private.enable_sync` adds it to new synced tables; any other new table calls `private.keep_household_on`, and `supabase/tests/keep_row_household.test.sql` fails for a table without it.
 - **Child tables carry `household_id` too.** For example `recipe_ingredients` and `grocery_items` have their own copy, so policies avoid joins, and a trigger checks it matches the parent row.
 - **Privileged actions go through RPCs.** Creating a household (`create_household`, which makes the caller its first parent), accepting an invitation, removing a member, transferring ownership and deleting an account run as Postgres RPCs or Edge Functions that check the role explicitly. Clients can never insert into `household_members` or `household_entitlements` directly.
 - **Premium limits are enforced on the server too.** A trigger, or the invite RPC, rejects a third adult or a caregiver seat without an active entitlement. The app's gating is only for the user experience.
@@ -428,7 +429,7 @@ Phase 3 follows section 3's rules: every table has `household_id`, the system co
   So nothing can stall the queue, which was the spike's S6 failure. A create retried after a lost response finds the row already there (`23505`) and completes.
 
 - **Server rules.** `private.enable_sync(table, check_columns)` (migration `20261110100000_sync_rules.sql`) gives a feature table the conflict rules below, through two generic triggers:
-  - The server sets `created_at`, `updated_at` and `version`.
+  - The server sets `created_at`, `updated_at` and `version`, and keeps `id` and `created_at`. A change to `household_id` is refused (section 4).
   - A tombstone never changes, and a late edit gets the tombstone back.
   - Each check column (such as `checked`) records `<column>_at` and `<column>_by`. A write based on an older `version` can't clear it.
 

@@ -142,7 +142,7 @@ select lives_ok(
 select throws_ok(
   $$update public.pantry_items set household_id = '00000000-0000-0000-0000-00000000000b'
     where ingredient_id = 'ingredient.olive_oil'$$,
-  '23514', null, 'parent: cannot move a pantry item to household B');
+  '42501', null, 'parent: cannot move a pantry item to household B (SR3-H1: refused before any other trigger)');
 
 -- ---------------------------------------------------------------------------
 -- Family member of household A
