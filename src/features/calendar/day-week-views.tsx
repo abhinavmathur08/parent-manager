@@ -15,6 +15,7 @@ import {
   type PlanDate,
   type WeekStart,
 } from '@/features/planner/week';
+import { TasksDueRow, useCalendarTaskCounts } from '@/features/tasks/calendar-row';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, type AppLocale } from '@/i18n';
 
@@ -38,6 +39,8 @@ export type DayWeekProps = {
   stacked: boolean;
   onOpen?: (item: AgendaItem) => void;
   onOpenMeals?: (date: PlanDate) => void;
+  /** Opens the Tasks tab on a day, from its tasks row (FR3-LINK-7). */
+  onOpenTasks?: (date: PlanDate) => void;
 };
 
 const DAY_FORMAT = { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' } as const;
@@ -117,6 +120,7 @@ export function DayView(props: DayWeekProps) {
   const { locale, timeZone, weekStart, today, date, onDateChange, stacked } = props;
   const [day] = useDays(timeZone, weekStart, date, 1);
   const meals = useCalendarMeals();
+  const taskCounts = useCalendarTaskCounts(timeZone, weekStart);
   const layout = useMemo(() => dayLayout(day!.items), [day]);
   const row = (item: AgendaItem) => <ItemRow key={item.key} item={item} {...props} />;
 
@@ -136,6 +140,12 @@ export function DayView(props: DayWeekProps) {
       </View>
       <BusyDayMarker date={date} locale={locale} />
       <MealsRow date={date} meals={meals.get(date)} locale={locale} onOpen={props.onOpenMeals} />
+      <TasksDueRow
+        date={date}
+        count={taskCounts.get(date)}
+        locale={locale}
+        onOpen={props.onOpenTasks}
+      />
       {day!.items.length === 0 ? (
         <Text color="textSecondary" testID="calendar-nothing-today">
           {t('calendar.nothingToday')}
@@ -195,6 +205,7 @@ export function WeekView(props: DayWeekProps & { onOpenDay: (date: PlanDate) => 
   const start = startOfWeek(date, weekStart);
   const days = useDays(timeZone, weekStart, start, 7);
   const meals = useCalendarMeals();
+  const taskCounts = useCalendarTaskCounts(timeZone, weekStart);
   const thisWeek = startOfWeek(today, weekStart);
 
   return (
@@ -244,6 +255,12 @@ export function WeekView(props: DayWeekProps & { onOpenDay: (date: PlanDate) => 
             meals={meals.get(day.date)}
             locale={locale}
             onOpen={props.onOpenMeals}
+          />
+          <TasksDueRow
+            date={day.date}
+            count={taskCounts.get(day.date)}
+            locale={locale}
+            onOpen={props.onOpenTasks}
           />
           {day.items.map((item) => (
             <ItemRow key={item.key} item={item} compact {...props} />

@@ -1,0 +1,61 @@
+# X-04 (FR3-LINK-7): a day in the Calendar tab shows how many tasks are due, as one row with no
+# titles, and tapping it opens the Tasks tab on that day. A helper's count is the tasks their
+# copy holds (R3-ACC-1), covered by the unit tests and the task-helpers harness.
+# Needs the local stack; see the Testing section of README.md.
+appId: ${APP_ID || 'com.myparentmanager'}
+tags:
+  - backend
+---
+- runFlow: subflows/create-household.yaml
+- tapOn:
+    id: tab-tasks
+- extendedWaitUntil:
+    visible:
+      id: tasks-screen
+    timeout: 10000
+# A task due today (the editor's date starts on today).
+- tapOn:
+    id: tasks-add
+- extendedWaitUntil:
+    visible:
+      id: task-title
+    timeout: 10000
+- inputText: Book the car service
+- hideKeyboard
+- tapOn:
+    id: task-due-date
+- tapOn:
+    id: task-save
+- extendedWaitUntil:
+    notVisible:
+      id: task-title
+    timeout: 10000
+- assertVisible:
+    id: tasks-today
+- tapOn:
+    id: tab-calendar
+- extendedWaitUntil:
+    visible:
+      id: calendar-tasks-.*
+    timeout: 10000
+- assertVisible:
+    id: calendar-tasks-.*
+    text: .*1 task due.*
+- assertNotVisible:
+    text: .*Book the car service.*
+- tapOn:
+    id: calendar-tasks-.*
+- extendedWaitUntil:
+    visible:
+      id: tasks-day
+    timeout: 10000
+- assertVisible:
+    text: .*Book the car service.*
+# The day's chip goes back to every task.
+- tapOn:
+    id: tasks-day
+- extendedWaitUntil:
+    notVisible:
+      id: tasks-day
+    timeout: 10000
+- runFlow: subflows/sign-out.yaml
