@@ -2,8 +2,16 @@ import { addDays, type PlanDate } from '@/features/planner/week';
 
 import { TASK_LIMITS } from './tables';
 
-/** An event's notes to make tasks from, and the day the event falls on. */
-export type NotesInput = { eventId: string; notes: string; eventDay: PlanDate };
+/**
+ * An event's notes to make tasks from, and the day the event falls on. `privateSource` is set
+ * when helpers can't see the event (FR3-LINK-2, SR3-L1).
+ */
+export type NotesInput = {
+  eventId: string;
+  notes: string;
+  eventDay: PlanDate;
+  privateSource?: boolean;
+};
 
 /** The most lines S-50 offers from one event's notes (PROPOSED). */
 export const MAX_NOTE_LINES = 30;

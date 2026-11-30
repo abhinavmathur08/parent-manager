@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BottomSheet } from '@/components/bottom-sheet';
 import { RadioOption } from '@/components/radio-option';
+import { Text } from '@/components/text';
 import type { Member } from '@/features/household/members';
 
 import type { AssigneeRole } from './editor';
@@ -14,6 +15,11 @@ export type AssignSheetProps = {
   assignable: readonly Member[];
   onPick: (assigneeUserId: string | null, role: AssigneeRole) => void;
   onClose: () => void;
+  /**
+   * The task's title came from an event helpers can't see (FR3-LINK-2). With a helper to pick,
+   * the sheet notes that they'd see it, as the editor does (R3-ACC-2, SR3-L1).
+   */
+  privateSource?: boolean;
 };
 
 /** One tap from the row's member chip or task detail to assign a task (FR3-TASK-5). */
@@ -24,6 +30,7 @@ export function AssignSheet({
   assignable,
   onPick,
   onClose,
+  privateSource = false,
 }: AssignSheetProps) {
   const { t } = useTranslation();
   const options: { id: string | null; label: string; role: AssigneeRole; testID: string }[] = [
@@ -52,6 +59,11 @@ export function AssignSheet({
       title={t('tasks.assign.title')}
       testID="task-assign"
     >
+      {privateSource && options.some((option) => option.role === 'helper') ? (
+        <Text variant="caption" color="textSecondary" testID="task-assign-private-source">
+          {t('tasks.assign.privateSource')}
+        </Text>
+      ) : null}
       {options.map((option) => (
         <RadioOption
           key={option.testID}

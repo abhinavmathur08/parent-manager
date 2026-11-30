@@ -23,7 +23,7 @@ const metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function Harness({ role }: { role: Membership['role'] }) {
+function Harness({ role, privateSource }: { role: Membership['role']; privateSource?: boolean }) {
   const fromNotes = useTasksFromNotes({
     householdId: 'hh',
     locale: 'en-US',
@@ -38,6 +38,7 @@ function Harness({ role }: { role: Membership['role'] }) {
             eventId: 'e1',
             notes: 'bring the red book\n\n  list questions  \nask about sleep',
             eventDay: '2026-11-24',
+            privateSource,
           })
         }
         testID="open"
@@ -111,5 +112,27 @@ describe('S-50 tasks from preparation notes (FR3-LINK-3)', () => {
     await fireEvent.press(screen.getByTestId('tasks-from-notes-save'));
     await act(async () => undefined);
     expect(mockInsert.mock.calls[0]?.[2]).toMatchObject({ shared: true, assignee_user_id: 'me' });
+  });
+
+  it("notes that a private event's lines are its own, for a parent (SR3-L1, FR3-LINK-2)", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Harness role="parent" privateSource />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('open'));
+    expect(screen.getByTestId('tasks-from-notes-private-source')).toHaveTextContent(
+      /private event/,
+    );
+  });
+
+  it("doesn't note an event shared with helpers", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Harness role="parent" privateSource={false} />
+      </SafeAreaProvider>,
+    );
+    await fireEvent.press(screen.getByTestId('open'));
+    expect(screen.queryByTestId('tasks-from-notes-private-source')).toBeNull();
   });
 });

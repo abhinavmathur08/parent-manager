@@ -2005,6 +2005,7 @@
       "open": "Make tasks from notes",
       "title": "Tasks from notes",
       "hint": "Each line becomes a task due the day before. Untick any you don't need.",
+      "privateSource": "These come from a private event's notes. If you share a task or give it to a helper, they'll see its title.",
       "save_one": "Make {{count}} task",
       "save_other": "Make {{count}} tasks"
     },
@@ -2126,7 +2127,8 @@
       "edit": "Edit"
     },
     "assign": {
-      "title": "Who is it for?"
+      "title": "Who is it for?",
+      "privateSource": "This title comes from a private event. A helper you pick will see it, so edit it first if needed."
     },
     "detail": {
       "title": "Task",

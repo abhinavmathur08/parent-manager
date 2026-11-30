@@ -383,6 +383,8 @@ export function EventDetailScreen({
                     eventId: event.id,
                     notes: event.notes ?? '',
                     eventDay: occurrenceDay(occurrence, timeZone),
+                    // Its notes are as private as its title (FR3-LINK-3, SR3-L1).
+                    privateSource: !event.shared,
                   })
                 }
                 testID="event-tasks-from-notes"

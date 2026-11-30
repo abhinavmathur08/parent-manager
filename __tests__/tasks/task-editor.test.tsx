@@ -225,10 +225,23 @@ describe('S-45 made from a private event (FR3-LINK-2, R3-ACC-2)', () => {
     expect(screen.getByTestId('task-private-source')).toHaveTextContent(/private event/);
   });
 
+  it('warns when the parent assigns it to a helper, though not shared (SR3-L1)', async () => {
+    mockPremium = true;
+    await showFrom(true);
+    await fireEvent.press(screen.getByText('Alex'));
+    expect(screen.queryByTestId('task-private-source')).toBeNull();
+    await fireEvent.press(screen.getByText('Jo'));
+    expect(screen.getByTestId('task-private-source')).toHaveTextContent(/private event/);
+    await fireEvent.press(screen.getByTestId('task-assignee-anyone'));
+    expect(screen.queryByTestId('task-private-source')).toBeNull();
+  });
+
   it("doesn't warn for an event already shared with helpers", async () => {
     mockPremium = true;
     await showFrom(false);
     await fireEvent.press(screen.getByTestId('task-shared'));
+    expect(screen.queryByTestId('task-private-source')).toBeNull();
+    await fireEvent.press(screen.getByText('Jo'));
     expect(screen.queryByTestId('task-private-source')).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ Issue #362, NFR3-SEC-1 and NFR3-SEC-2. Reviewed 2026-11-29 against `main` at `87
 | ------ | -------- | ----------------------------------------------------------------------------- | ----- | ----------- |
 | SR3-H1 | High     | Row triggers check a helper's role in the household the client sends          | #410  | Fixed, #416 |
 | SR3-M1 | Medium   | A member can be active in two households at once (join race)                  | #411  | Fixed, #417 |
-| SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Open        |
+| SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Fixed, #420 |
 | SR3-L2 | Low      | Assigned-to-you pushes aren't re-checked at send, and batch across households | #413  | Fixed, #419 |
 | SR3-L3 | Low      | Checklist rows stay on a demoted parent's device                              | #414  | Fixed, #418 |
 
@@ -79,6 +79,8 @@ Phase 1 allows one household per account (spec section 2.1), but `household_memb
 
 ### SR3-L1 (low): no private-event note when a task from a private event goes to a helper, #412
 
+**Fixed by #420:** the editor notes a private-event title when the task is shared, assigned to a helper or a chore a helper takes turns at (`private-source.ts`); editing a saved task and the assign sheet work it out from the source event's `shared`, which covers tasks from notes; and S-50 notes a private event's lines. Tested by `private-source.test.tsx`, `task-editor.test.tsx` and `from-notes.test.tsx`.
+
 The decided reading of FR3-LINK-2 keeps a private event's title in the task and shows a note when the parent turns on "share with helpers" (`task-editor-sheet.tsx:406`). Assigning the task to a helper shows it to them just the same, with no note, and tasks from preparation notes (S-50) carry no `privateSource` at all. Only the helper the parent chose sees it. **Fix:** show the note for a helper assignee too, in the editor and assign sheet, and pass `privateSource` from tasks from notes.
 
 ### SR3-L2 (low): assigned-to-you pushes aren't re-checked at send, #413
@@ -104,7 +106,7 @@ The decided reading of FR3-LINK-2 keeps a private event's title in the task and 
 
 ## For the product owner
 
-1. **SR3-H1 and SR3-M1** are fixed (#416, #417), so #362's "no open high or critical finding" holds. The three lows (#412 to #414) remain for the beta.
+1. **SR3-H1 and SR3-M1** are fixed (#416, #417), so #362's "no open high or critical finding" holds. The three lows are fixed too (#412 by #420, #413 by #419, #414 by #418), so no finding from this review is open.
 2. **The two-device harness** (`pnpm run test:sync`) proves NFR3-OFF-3 (a helper loses a task from their device on the next sync); it wasn't re-run here.
 3. **External review (#265, D-20)** is still open. This document, the Phase 2 review and both threat models are its inputs.
 

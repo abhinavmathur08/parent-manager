@@ -13,6 +13,7 @@ import { useSyncWriter } from '@/lib/sync';
 import { useTaskRows } from './data';
 import { draftFromTask, editValues, type TaskDraft } from './editor';
 import { useTaskLimits } from './limits';
+import { isPrivateSource, usePrivateEventIds } from './private-source';
 import { isChore, TASKS, type TaskRow } from './tables';
 import { TaskEditorSheet, type TaskPremiumTrigger } from './task-editor-sheet';
 import type { TaskEditorOptions } from './use-task-editor';
@@ -43,6 +44,7 @@ export function useTaskEdit({
   const members = useCalendarMembers(householdId);
   const { tasks } = useTaskRows();
   const { freeChores } = useTaskLimits();
+  const privateEventIds = usePrivateEventIds();
   const [stored, setStored, clear] = useDraftState<Stored>(TASK_EDIT_DRAFT_KEY, {
     open: false,
     taskId: null,
@@ -58,7 +60,12 @@ export function useTaskEdit({
       open: true,
       taskId: row.id,
       title,
-      draft: draftFromTask(row, title, timeZone, from),
+      draft: {
+        ...draftFromTask(row, title, timeZone, from),
+        // A task made from a private event, such as one from its notes, notes it again when
+        // shared or given to a helper (FR3-LINK-2, SR3-L1).
+        privateSource: isPrivateSource(row, privateEventIds),
+      },
     });
 
   const save = async () => {
