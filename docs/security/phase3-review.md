@@ -12,7 +12,7 @@ Issue #362, NFR3-SEC-1 and NFR3-SEC-2. Reviewed 2026-11-29 against `main` at `87
 | SR3-M1 | Medium   | A member can be active in two households at once (join race)                  | #411  | Fixed, #417 |
 | SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Open        |
 | SR3-L2 | Low      | Assigned-to-you pushes aren't re-checked at send, and batch across households | #413  | Fixed, #419 |
-| SR3-L3 | Low      | Checklist rows stay on a demoted parent's device                              | #414  | Open        |
+| SR3-L3 | Low      | Checklist rows stay on a demoted parent's device                              | #414  | Fixed, #418 |
 
 Severity, as in Phase 2: **critical** is a cross-household or unauthenticated breach; **high** is a member reading or changing what D-16 or D-25 forbids, or task text reaching a third party, without device access; **medium** needs a precondition the attacker must win or set up, a device, or a configuration step; **low** is defence in depth or a minor exposure to someone the parent chose.
 
@@ -88,6 +88,8 @@ The decided reading of FR3-LINK-2 keeps a private event's title in the task and 
 `claim_pushes` checks only the member's switch for `task_assigned`, not that they can still see a task or, for a helper, that the household is still Premium. A push waits up to an hour (batching) or until quiet hours end, so a helper unassigned or lapsed meanwhile still gets the fixed copy and, for one task, its ID. Separately, `announce_task_assigned` batches into the newest waiting entry whatever its household, so a member who moves households within the hour can lose an assignment. **Fix:** re-check access and Premium for `task_assigned` in `claim_pushes`, keep only IDs still assigned to the user, and match the waiting entry's household.
 
 ### SR3-L3 (low): checklist rows stay on a demoted parent's device, #414
+
+**Fixed by #418:** both tables are scoped (`20261203100000_checklists_scoped_sync.sql`, `scoped: true` in `src/features/checklists/tables.ts`), so a demoted parent's device drops them on its next visibility check, tested by `checklists_scoped_sync.test.sql` and the checklists harness.
 
 `checklists` and `checklist_dismissals` are parent-only but not in scoped sync, and a role change doesn't clear the device. A parent changed to family member or caregiver keeps the starter template IDs and anchor dates, which hint at a pregnancy and the due month. They saw them as a parent. **Fix:** `enable_scoped_sync` for both tables, with a test.
 
