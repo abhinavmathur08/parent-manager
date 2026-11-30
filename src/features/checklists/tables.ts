@@ -4,10 +4,13 @@ import type { SyncRow, SyncTableDefinition } from '@/lib/sync/types';
 /**
  * Started checklists in the household sync layer (K-02.1, R3-CHK-2, NFR3-OFF-1). A plain
  * definition with no app imports, so the two-device harness can use it too. `sync.ts`
- * registers it. Parents only: helpers never receive a row (spec section 2, T11).
+ * registers it. Parents only: helpers never receive a row (spec section 2, T11). Scoped
+ * (C-01.3), so a parent changed to family member or caregiver loses the rows from their device
+ * (SR3-L3, R3-ACC-3).
  */
 export const CHECKLISTS = {
   name: 'checklists',
+  scoped: true,
   columns: {
     template_id: 'text',
     saved_template_id: 'text',
@@ -27,9 +30,13 @@ export type ChecklistRow = SyncRow & {
   started_by: string | null;
 };
 
-/** A dismissed checklist suggestion, one per household and template (FR3-CHK-2). Parents only. */
+/**
+ * A dismissed checklist suggestion, one per household and template (FR3-CHK-2). Parents only,
+ * and scoped like `CHECKLISTS`.
+ */
 export const CHECKLIST_DISMISSALS = {
   name: 'checklist_dismissals',
+  scoped: true,
   columns: {
     template_id: 'text',
     dismissed_by: 'text',
