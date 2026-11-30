@@ -11,7 +11,7 @@ Issue #362, NFR3-SEC-1 and NFR3-SEC-2. Reviewed 2026-11-29 against `main` at `87
 | SR3-H1 | High     | Row triggers check a helper's role in the household the client sends          | #410  | Fixed, #416 |
 | SR3-M1 | Medium   | A member can be active in two households at once (join race)                  | #411  | Fixed, #417 |
 | SR3-L1 | Low      | No private-event note when a task from a private event goes to a helper       | #412  | Open        |
-| SR3-L2 | Low      | Assigned-to-you pushes aren't re-checked at send, and batch across households | #413  | Open        |
+| SR3-L2 | Low      | Assigned-to-you pushes aren't re-checked at send, and batch across households | #413  | Fixed, #419 |
 | SR3-L3 | Low      | Checklist rows stay on a demoted parent's device                              | #414  | Fixed, #418 |
 
 Severity, as in Phase 2: **critical** is a cross-household or unauthenticated breach; **high** is a member reading or changing what D-16 or D-25 forbids, or task text reaching a third party, without device access; **medium** needs a precondition the attacker must win or set up, a device, or a configuration step; **low** is defence in depth or a minor exposure to someone the parent chose.
@@ -82,6 +82,8 @@ Phase 1 allows one household per account (spec section 2.1), but `household_memb
 The decided reading of FR3-LINK-2 keeps a private event's title in the task and shows a note when the parent turns on "share with helpers" (`task-editor-sheet.tsx:406`). Assigning the task to a helper shows it to them just the same, with no note, and tasks from preparation notes (S-50) carry no `privateSource` at all. Only the helper the parent chose sees it. **Fix:** show the note for a helper assignee too, in the editor and assign sheet, and pass `privateSource` from tasks from notes.
 
 ### SR3-L2 (low): assigned-to-you pushes aren't re-checked at send, #413
+
+**Fixed by #419:** `claim_pushes` needs Premium for a helper and sends only the task IDs still the member's to do (`private.task_ids_still_assigned`), or nothing; `announce_task_assigned` joins only a waiting entry of the same household (`20261203110000_task_assigned_recheck.sql`, tested by `task_assigned_recheck.test.sql`).
 
 `claim_pushes` checks only the member's switch for `task_assigned`, not that they can still see a task or, for a helper, that the household is still Premium. A push waits up to an hour (batching) or until quiet hours end, so a helper unassigned or lapsed meanwhile still gets the fixed copy and, for one task, its ID. Separately, `announce_task_assigned` batches into the newest waiting entry whatever its household, so a member who moves households within the hour can lose an assignment. **Fix:** re-check access and Premium for `task_assigned` in `claim_pushes`, keep only IDs still assigned to the user, and match the waiting entry's household.
 
