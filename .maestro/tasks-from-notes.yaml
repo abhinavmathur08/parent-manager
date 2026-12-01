@@ -72,18 +72,19 @@ tags:
     notVisible:
       id: tasks-from-notes
     timeout: 10000
-# The event is today, so the tasks were due yesterday: both are overdue.
+# The tasks are due the day before the event. The event defaults to the next whole hour, so it's
+# today (tasks overdue) except after 23:00, when it's tomorrow (tasks due today). Accept either.
 - tapOn:
     id: tab-tasks
 - extendedWaitUntil:
     visible:
-      id: tasks-overdue-1
+      id: tasks-(overdue|today)-1
     timeout: 10000
 - assertVisible:
-    id: tasks-overdue-0
+    id: tasks-(overdue|today)-0
     text: .*(bring the red book|list questions).*
 - tapOn:
-    id: tasks-overdue-0
+    id: tasks-(overdue|today)-0
 - extendedWaitUntil:
     visible:
       id: task-detail-source
